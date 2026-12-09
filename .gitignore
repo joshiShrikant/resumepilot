@@ -1,0 +1,34 @@
+# Compiled class files & build outputs
+*.class
+*.jar
+backend/target/
+frontend/dist/
+frontend/.angular/
+frontend/node_modules/
+coverage/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.bak
+*.orig
+
+# IDE & OS
+.DS_Store
+**/.DS_Store
+.idea/
+*.iml
+.vscode/
+frontend/.vscode/
+*.swp
+*.swo
+
+# Logs & uploads
+*.log
+backend/uploads/
+uploads/
+logs/
+

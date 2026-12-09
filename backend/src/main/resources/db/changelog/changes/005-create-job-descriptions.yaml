@@ -1,0 +1,88 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-create-job-descriptions-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: job_descriptions
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_jd_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: company_name
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_title
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_location
+                  type: VARCHAR(150)
+              - column:
+                  name: job_url
+                  type: VARCHAR(1000)
+              - column:
+                  name: employment_type
+                  type: VARCHAR(80)
+              - column:
+                  name: description_text
+                  type: CLOB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: additional_instructions
+                  type: CLOB
+              - column:
+                  name: source_file_name
+                  type: VARCHAR(255)
+              - column:
+                  name: status
+                  type: VARCHAR(40)
+                  defaultValue: SAVED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP
+        - createIndex:
+            tableName: job_descriptions
+            indexName: idx_jd_user_deleted_created
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: deleted_at
+              - column:
+                  name: created_at
+

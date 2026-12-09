@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ResumePilot Auto-Apply Co-Pilot</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-root">
+    <header class="popup-header">
+      <div class="logo-badge">RP</div>
+      <div>
+        <h1>ResumePilot Co-Pilot</h1>
+        <p id="conn-status" class="muted">Checking connection...</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <button id="btn-capture" class="btn btn-secondary">
+        Capture Job from Current Tab
+      </button>
+      <p class="hint">Works on LinkedIn, Workday, Greenhouse, Lever, or any signed-in job page.</p>
+    </section>
+
+    <section class="card">
+      <label for="app-select" class="field-label">Prepared Application Packet</label>
+      <select id="app-select"></select>
+      <button id="btn-autofill" class="btn btn-primary" disabled>
+        Auto-Fill Application &amp; Attach CV
+      </button>
+      <div class="row-actions">
+        <button id="btn-mark-applied" class="btn btn-success" disabled>Mark Applied ✓</button>
+        <button id="btn-open-ui" class="btn btn-ghost">Open App</button>
+      </div>
+    </section>
+
+    <div id="status-banner" class="banner hidden"></div>
+
+    <details class="config-box">
+      <summary>Connection Settings</summary>
+      <label class="field-label">ResumePilot URL</label>
+      <input id="api-base-input" type="text" placeholder="http://localhost:4202">
+      <label class="field-label">Access Token</label>
+      <input id="token-input" type="password" placeholder="Synced automatically from /auto-apply">
+      <button id="btn-save-config" class="btn btn-secondary btn-sm">Save &amp; Reload</button>
+    </details>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

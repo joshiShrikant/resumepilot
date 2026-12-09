@@ -1,0 +1,177 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-master-resumes-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: master_resumes
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_master_resumes_user
+                    foreignKeyName: fk_master_resumes_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: active_version_id
+                  type: BIGINT
+              - column:
+                  name: current_version_number
+                  type: INT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: original_file_name
+                  type: VARCHAR(255)
+              - column:
+                  name: stored_file_path
+                  type: VARCHAR(500)
+              - column:
+                  name: file_mime_type
+                  type: VARCHAR(150)
+              - column:
+                  name: file_size_bytes
+                  type: BIGINT
+              - column:
+                  name: last_extracted_at
+                  type: TIMESTAMP
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP
+        - createIndex:
+            tableName: master_resumes
+            indexName: idx_master_resumes_active_version
+            columns:
+              - column:
+                  name: active_version_id
+
+  - changeSet:
+      id: 003-create-master-resume-versions-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: master_resume_versions
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: master_resume_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mrv_master_resume
+                    references: master_resumes(id)
+                    deleteCascade: true
+              - column:
+                  name: version_number
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version_label
+                  type: VARCHAR(150)
+              - column:
+                  name: is_current
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: full_name
+                  type: VARCHAR(150)
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+              - column:
+                  name: phone
+                  type: VARCHAR(40)
+              - column:
+                  name: location
+                  type: VARCHAR(150)
+              - column:
+                  name: linkedin_url
+                  type: VARCHAR(500)
+              - column:
+                  name: github_url
+                  type: VARCHAR(500)
+              - column:
+                  name: portfolio_url
+                  type: VARCHAR(500)
+              - column:
+                  name: professional_summary
+                  type: CLOB
+              - column:
+                  name: awards_json
+                  type: CLOB
+              - column:
+                  name: other_info_json
+                  type: CLOB
+              - column:
+                  name: raw_extracted_text
+                  type: CLOB
+              - column:
+                  name: source_type
+                  type: VARCHAR(30)
+                  defaultValue: MANUAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - addUniqueConstraint:
+            tableName: master_resume_versions
+            columnNames: master_resume_id, version_number
+            constraintName: uk_mrv_resume_version
+        - createIndex:
+            tableName: master_resume_versions
+            indexName: idx_mrv_master_resume_current
+            columns:
+              - column:
+                  name: master_resume_id
+              - column:
+                  name: is_current
+

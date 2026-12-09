@@ -1,0 +1,282 @@
+databaseChangeLog:
+  - changeSet:
+      id: 017-create-mock-tests-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: mock_tests
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mt_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: job_description_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_mt_job_description
+                    references: job_descriptions(id)
+                    deleteCascade: false
+              - column:
+                  name: title
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_position
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: skills_json
+                  type: CLOB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: difficulty
+                  type: VARCHAR(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_questions
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: coding_questions_count
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: mcq_questions_count
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: duration_seconds
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: instant_feedback
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(40)
+                  defaultValue: IN_PROGRESS
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ai_model
+                  type: VARCHAR(100)
+              - column:
+                  name: prompt_version
+                  type: VARCHAR(50)
+              - column:
+                  name: correct_count
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: wrong_count
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: unanswered_count
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: score_percentage
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: coding_score_avg
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: improvement_summary
+                  type: CLOB
+              - column:
+                  name: improvement_report_json
+                  type: CLOB
+              - column:
+                  name: started_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: submitted_at
+                  type: TIMESTAMP
+              - column:
+                  name: time_spent_seconds
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP
+        - createIndex:
+            tableName: mock_tests
+            indexName: idx_mt_user_deleted_created
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: deleted_at
+              - column:
+                  name: created_at
+
+  - changeSet:
+      id: 017-create-mock-test-questions-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: mock_test_questions
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: mock_test_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mtq_mock_test
+                    references: mock_tests(id)
+                    deleteCascade: true
+              - column:
+                  name: question_order
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: question_type
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: topic_skill
+                  type: VARCHAR(120)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: difficulty
+                  type: VARCHAR(40)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: question_text
+                  type: CLOB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: options_json
+                  type: CLOB
+              - column:
+                  name: correct_option_index
+                  type: INT
+              - column:
+                  name: explanation
+                  type: CLOB
+              - column:
+                  name: programming_language
+                  type: VARCHAR(50)
+              - column:
+                  name: starter_code
+                  type: CLOB
+              - column:
+                  name: sample_input
+                  type: CLOB
+              - column:
+                  name: expected_output
+                  type: CLOB
+              - column:
+                  name: reference_solution
+                  type: CLOB
+              - column:
+                  name: user_selected_option
+                  type: INT
+              - column:
+                  name: user_code
+                  type: CLOB
+              - column:
+                  name: answered
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_correct
+                  type: BOOLEAN
+              - column:
+                  name: coding_score
+                  type: INT
+              - column:
+                  name: ai_feedback
+                  type: CLOB
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: mock_test_questions
+            indexName: idx_mtq_test_order
+            columns:
+              - column:
+                  name: mock_test_id
+              - column:
+                  name: question_order

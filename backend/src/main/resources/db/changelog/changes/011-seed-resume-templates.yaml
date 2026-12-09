@@ -1,0 +1,89 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-seed-initial-resume-templates
+      author: resumepilot
+      changes:
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: modern-professional
+              - column:
+                  name: name
+                  value: Modern Professional
+              - column:
+                  name: description
+                  value: Clean contemporary layout with refined indigo accent headers, clear visual hierarchy, and crisp ATS-compatible single-column structure.
+              - column:
+                  name: category
+                  value: PROFESSIONAL
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#1E3A8A","secondaryColor":"#475569","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"ACCENT_RULE","headingSizePt":11,"bodySizePt":10,"marginInches":0.65}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 1
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: classic-ats-friendly
+              - column:
+                  name: name
+                  value: Classic ATS Friendly
+              - column:
+                  name: description
+                  value: Traditional executive monochrome format optimized for maximum parser accuracy across all enterprise Applicant Tracking Systems.
+              - column:
+                  name: category
+                  value: ATS_STRICT
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#0F172A","secondaryColor":"#334155","fontFamily":"Times","headerAlignment":"CENTER","sectionDivider":"SOLID_BLACK","headingSizePt":11,"bodySizePt":10.5,"marginInches":0.75}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 2
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: technical-engineer
+              - column:
+                  name: name
+                  value: Technical Engineer
+              - column:
+                  name: description
+                  value: Engineering-focused structure that elevates technical stack categorization, system architecture impact, and open-source projects.
+              - column:
+                  name: category
+                  value: ENGINEERING
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#0F766E","secondaryColor":"#334155","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"SUBTLE_TEAL","headingSizePt":10.5,"bodySizePt":9.8,"marginInches":0.55}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 3
+

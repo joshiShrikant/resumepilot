@@ -1,0 +1,217 @@
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme((
+    color: (
+      theme-type: light,
+      primary: mat.$azure-palette,
+      tertiary: mat.$cyan-palette,
+    ),
+    typography: (
+      plain-family: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      brand-family: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    ),
+    density: 0,
+  ));
+}
+
+:root {
+  --rp-primary: #1e3a8a;
+  --rp-primary-hover: #1d4ed8;
+  --rp-accent: #0d9488;
+  --rp-bg: #f8fafc;
+  --rp-surface: #ffffff;
+  --rp-surface-subtle: #f1f5f9;
+  --rp-border: #e2e8f0;
+  --rp-text: #0f172a;
+  --rp-text-muted: #475569;
+  --rp-success: #16a34a;
+  --rp-warning: #d97706;
+  --rp-danger: #dc2626;
+  --rp-radius: 12px;
+  --rp-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --rp-shadow-md: 0 4px 16px rgba(15, 23, 42, 0.07);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--rp-bg);
+  color: var(--rp-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+.rp-page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.rp-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--rp-text);
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: var(--rp-text-muted);
+    font-size: 0.94rem;
+  }
+}
+
+.rp-card {
+  background: var(--rp-surface);
+  border: 1px solid var(--rp-border);
+  border-radius: var(--rp-radius);
+  box-shadow: var(--rp-shadow-sm);
+  padding: 20px;
+}
+
+.rp-disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #78350f;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.rp-truth-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.85rem;
+}
+
+.rp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border: 1px solid var(--rp-border);
+  background: var(--rp-surface-subtle);
+  color: var(--rp-text);
+
+  &.chip-match {
+    background: #dcfce7;
+    border-color: #bbf7d0;
+    color: #166534;
+  }
+
+  &.chip-partial {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
+  }
+
+  &.chip-missing {
+    background: #fee2e2;
+    border-color: #fecaca;
+    color: #991b1b;
+  }
+
+  &.chip-accent {
+    background: #e0f2fe;
+    border-color: #bae6fd;
+    color: #075985;
+  }
+}
+
+.rp-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rp-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1024px) {
+  .rp-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rp-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .rp-page {
+    padding: 16px;
+  }
+  .rp-grid-4,
+  .rp-grid-3,
+  .rp-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rp-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rp-muted {
+  color: var(--rp-text-muted);
+}
+
+.rp-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.snackbar-error {
+  --mdc-snackbar-container-color: #991b1b;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}
+
+.snackbar-success {
+  --mdc-snackbar-container-color: #166534;
+  --mdc-snackbar-supporting-text-color: #ffffff;
+}

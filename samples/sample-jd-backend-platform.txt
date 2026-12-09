@@ -1,0 +1,19 @@
+Veridian Cloud — Staff Backend Platform Engineer
+Location: San Francisco, CA (Hybrid)
+Employment Type: Full-Time
+
+Role Overview
+Join Veridian Cloud's Core Platform group to design low-latency, multi-tenant APIs, developer tooling, and secure authentication infrastructure powering global enterprise workloads.
+
+Requirements
+- 6+ years of backend systems engineering in Java, Spring Boot, Hibernate/JPA, and clean RESTful microservices architecture.
+- Experience securing multi-tenant SaaS APIs with Spring Security, OAuth2/JWT, BCrypt, and strict tenant data isolation.
+- Production fluency with MySQL, PostgreSQL, Redis caching, and schema versioning tools such as Liquibase.
+- Experience deploying containerized workloads on AWS using Docker and Nginx reverse proxies.
+- Passion for system design, observability, integration testing (JUnit, Mockito), and mentoring engineering teams.
+- B.S. or M.S. in Computer Science or related field.
+
+Nice to Have / Preferred
+- Experience with Go microservices or Python automation workers.
+- Familiarity with Datadog APM metrics and Terraform.
+

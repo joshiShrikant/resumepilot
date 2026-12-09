@@ -1,0 +1,284 @@
+databaseChangeLog:
+  - changeSet:
+      id: 013-seed-eu-resume-templates
+      author: resumepilot
+      changes:
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: german-lebenslauf
+              - column:
+                  name: name
+                  value: German Lebenslauf
+              - column:
+                  name: description
+                  value: Formal German-style Lebenslauf with tabular structure, photo placeholder header, and tabellarischer format preferred by DACH-region employers.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#1A1A2E","secondaryColor":"#374151","fontFamily":"Arial","headerAlignment":"LEFT","sectionDivider":"SOLID_DARK","headingSizePt":11,"bodySizePt":10,"marginInches":0.8,"style":"LEBENSLAUF","locale":"de-DE"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 4
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: nordic-clean
+              - column:
+                  name: name
+                  value: Nordic Clean (Sweden/Denmark)
+              - column:
+                  name: description
+                  value: Minimalist Scandinavian layout with generous whitespace, subtle blue-grey palette, and clean sans-serif typography preferred across Nordic countries.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#2563EB","secondaryColor":"#6B7280","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"LIGHT_RULE","headingSizePt":11,"bodySizePt":10,"marginInches":0.75,"style":"NORDIC","locale":"sv-SE"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 5
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: french-europass
+              - column:
+                  name: name
+                  value: French Europass Style
+              - column:
+                  name: description
+                  value: Europass-inspired CV structure widely used across France and EU institutions with structured personal, education, and competency sections.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#003189","secondaryColor":"#64748B","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"ACCENT_RULE","headingSizePt":11,"bodySizePt":10,"marginInches":0.75,"style":"EUROPASS","locale":"fr-FR"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 6
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: dutch-minimalist
+              - column:
+                  name: name
+                  value: Dutch Minimalist (Netherlands)
+              - column:
+                  name: description
+                  value: Compact, information-dense layout aligned with Dutch employer expectations, emphasizing direct communication and clear skill groupings.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#EA580C","secondaryColor":"#475569","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"SUBTLE_RULE","headingSizePt":10.5,"bodySizePt":9.8,"marginInches":0.65,"style":"DUTCH","locale":"nl-NL"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 7
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: swiss-formal
+              - column:
+                  name: name
+                  value: Swiss Formal (CH)
+              - column:
+                  name: description
+                  value: Precise Swiss CV format with centered header, structured sections for Ausbildung, Berufserfahrung, and Kenntnisse suited to Swiss and Austrian employers.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#DC2626","secondaryColor":"#374151","fontFamily":"Times","headerAlignment":"CENTER","sectionDivider":"SOLID_BLACK","headingSizePt":11,"bodySizePt":10.5,"marginInches":0.85,"style":"SWISS","locale":"de-CH"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 8
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: spanish-modern
+              - column:
+                  name: name
+                  value: Spanish Modern (ES/LATAM)
+              - column:
+                  name: description
+                  value: Modern single-column format with warm accent colors favored by Spanish and Latin American tech employers, clean typography and skills highlight.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#B91C1C","secondaryColor":"#6B7280","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"ACCENT_RULE","headingSizePt":11,"bodySizePt":10,"marginInches":0.70,"style":"SPANISH","locale":"es-ES"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 9
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: italian-executive
+              - column:
+                  name: name
+                  value: Italian Executive (IT)
+              - column:
+                  name: description
+                  value: Elegant Italian-style executive CV with serif typography, formal section headings, and emphasis on professional profile narrative common in Italian job market.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#166534","secondaryColor":"#374151","fontFamily":"Times","headerAlignment":"CENTER","sectionDivider":"DOUBLE_RULE","headingSizePt":12,"bodySizePt":10.5,"marginInches":0.80,"style":"ITALIAN","locale":"it-IT"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 10
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: polish-tech
+              - column:
+                  name: name
+                  value: Polish Tech (PL/CEE)
+              - column:
+                  name: description
+                  value: Technology-forward layout aligned with Polish and Central-Eastern European IT sector preferences, with strong technical skills categorization and project highlights.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#1D4ED8","secondaryColor":"#475569","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"ACCENT_RULE","headingSizePt":10.5,"bodySizePt":9.8,"marginInches":0.60,"style":"POLISH_TECH","locale":"pl-PL"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 11
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: nordic-dark
+              - column:
+                  name: name
+                  value: Nordic Dark (Finland/Norway)
+              - column:
+                  name: description
+                  value: Dark-accented professional CV popular in Finnish and Norwegian tech companies, clean grid structure with charcoal headers and teal skill tags.
+              - column:
+                  name: category
+                  value: EUROPEAN
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#0F766E","secondaryColor":"#1F2937","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"SUBTLE_TEAL","headingSizePt":11,"bodySizePt":10,"marginInches":0.70,"style":"NORDIC_DARK","locale":"fi-FI"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 12
+
+        - insert:
+            tableName: resume_templates
+            columns:
+              - column:
+                  name: template_key
+                  value: uk-graduate
+              - column:
+                  name: name
+                  value: UK Graduate / Concise
+              - column:
+                  name: description
+                  value: Compact 1-page style aligned with UK graduate and early-career job applications, reverse-chronological with clean bullet formatting and education-first variant.
+              - column:
+                  name: category
+                  value: PROFESSIONAL
+              - column:
+                  name: ats_friendly
+                  valueBoolean: true
+              - column:
+                  name: layout_config_json
+                  value: '{"accentColor":"#1E3A8A","secondaryColor":"#334155","fontFamily":"Helvetica","headerAlignment":"LEFT","sectionDivider":"LIGHT_RULE","headingSizePt":10.5,"bodySizePt":9.5,"marginInches":0.60,"style":"UK_GRADUATE","locale":"en-GB"}'
+              - column:
+                  name: is_active
+                  valueBoolean: true
+              - column:
+                  name: display_order
+                  valueNumeric: 13

@@ -1,0 +1,382 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-master-resume-experiences
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: master_resume_experiences
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mre_version
+                    references: master_resume_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: company_name
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_title
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: location
+                  type: VARCHAR(150)
+              - column:
+                  name: start_date
+                  type: VARCHAR(40)
+              - column:
+                  name: end_date
+                  type: VARCHAR(40)
+              - column:
+                  name: is_current
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: responsibilities_json
+                  type: CLOB
+              - column:
+                  name: achievements_json
+                  type: CLOB
+              - column:
+                  name: technologies_json
+                  type: CLOB
+              - column:
+                  name: display_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: master_resume_experiences
+            indexName: idx_mre_version_order
+            columns:
+              - column:
+                  name: master_resume_version_id
+              - column:
+                  name: display_order
+
+  - changeSet:
+      id: 004-create-master-resume-skills
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: master_resume_skills
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mrs_version
+                    references: master_resume_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: category
+                  type: VARCHAR(80)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: skill_name
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: proficiency_level
+                  type: VARCHAR(40)
+              - column:
+                  name: years_of_experience
+                  type: DECIMAL(4,1)
+              - column:
+                  name: display_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: master_resume_skills
+            indexName: idx_mrs_version_category
+            columns:
+              - column:
+                  name: master_resume_version_id
+              - column:
+                  name: category
+
+  - changeSet:
+      id: 004-create-master-resume-projects
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: master_resume_projects
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mrp_version
+                    references: master_resume_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: project_name
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: VARCHAR(150)
+              - column:
+                  name: description
+                  type: CLOB
+              - column:
+                  name: technologies_json
+                  type: CLOB
+              - column:
+                  name: responsibilities_json
+                  type: CLOB
+              - column:
+                  name: achievements_json
+                  type: CLOB
+              - column:
+                  name: project_url
+                  type: VARCHAR(500)
+              - column:
+                  name: display_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: master_resume_projects
+            indexName: idx_mrp_version_order
+            columns:
+              - column:
+                  name: master_resume_version_id
+              - column:
+                  name: display_order
+
+  - changeSet:
+      id: 004-create-master-resume-education
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: master_resume_education
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mredu_version
+                    references: master_resume_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: institution
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: degree
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: field_of_study
+                  type: VARCHAR(200)
+              - column:
+                  name: location
+                  type: VARCHAR(150)
+              - column:
+                  name: start_date
+                  type: VARCHAR(40)
+              - column:
+                  name: end_date
+                  type: VARCHAR(40)
+              - column:
+                  name: gpa
+                  type: VARCHAR(30)
+              - column:
+                  name: honors
+                  type: VARCHAR(255)
+              - column:
+                  name: display_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: master_resume_education
+            indexName: idx_mredu_version_order
+            columns:
+              - column:
+                  name: master_resume_version_id
+              - column:
+                  name: display_order
+
+  - changeSet:
+      id: 004-create-master-resume-certifications
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: master_resume_certifications
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_mrc_version
+                    references: master_resume_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: issuing_organization
+                  type: VARCHAR(255)
+              - column:
+                  name: issue_date
+                  type: VARCHAR(40)
+              - column:
+                  name: expiration_date
+                  type: VARCHAR(40)
+              - column:
+                  name: credential_id
+                  type: VARCHAR(150)
+              - column:
+                  name: credential_url
+                  type: VARCHAR(500)
+              - column:
+                  name: display_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: master_resume_certifications
+            indexName: idx_mrc_version_order
+            columns:
+              - column:
+                  name: master_resume_version_id
+              - column:
+                  name: display_order
+

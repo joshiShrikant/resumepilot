@@ -1,0 +1,174 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-job-analysis-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: job_analysis
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: job_description_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_ja_job_description
+                    references: job_descriptions(id)
+                    deleteCascade: true
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_ja_mrv
+                    references: master_resume_versions(id)
+                    deleteCascade: false
+              - column:
+                  name: estimated_ats_score
+                  type: INT
+              - column:
+                  name: score_disclaimer
+                  type: VARCHAR(500)
+              - column:
+                  name: required_experience_summary
+                  type: VARCHAR(500)
+              - column:
+                  name: preferred_experience_summary
+                  type: VARCHAR(500)
+              - column:
+                  name: education_requirements
+                  type: VARCHAR(500)
+              - column:
+                  name: experience_alignment_summary
+                  type: CLOB
+              - column:
+                  name: keyword_coverage_pct
+                  type: INT
+              - column:
+                  name: matching_skills_json
+                  type: CLOB
+              - column:
+                  name: missing_skills_json
+                  type: CLOB
+              - column:
+                  name: partial_skills_json
+                  type: CLOB
+              - column:
+                  name: relevant_experiences_json
+                  type: CLOB
+              - column:
+                  name: relevant_projects_json
+                  type: CLOB
+              - column:
+                  name: ats_keywords_json
+                  type: CLOB
+              - column:
+                  name: soft_skills_json
+                  type: CLOB
+              - column:
+                  name: domain_knowledge_json
+                  type: CLOB
+              - column:
+                  name: responsibilities_json
+                  type: CLOB
+              - column:
+                  name: leadership_requirements_json
+                  type: CLOB
+              - column:
+                  name: potential_gaps_json
+                  type: CLOB
+              - column:
+                  name: improvement_suggestions_json
+                  type: CLOB
+              - column:
+                  name: ai_model
+                  type: VARCHAR(100)
+              - column:
+                  name: prompt_version
+                  type: VARCHAR(50)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: job_analysis
+            indexName: idx_ja_job_description
+            columns:
+              - column:
+                  name: job_description_id
+
+  - changeSet:
+      id: 006-create-job-required-skills-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: job_required_skills
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: job_analysis_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_jrs_job_analysis
+                    references: job_analysis(id)
+                    deleteCascade: true
+              - column:
+                  name: skill_name
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: category
+                  type: VARCHAR(80)
+              - column:
+                  name: requirement_level
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: match_status
+                  type: VARCHAR(30)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: job_required_skills
+            indexName: idx_jrs_analysis_skill
+            columns:
+              - column:
+                  name: job_analysis_id
+              - column:
+                  name: skill_name
+

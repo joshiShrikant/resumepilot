@@ -1,0 +1,361 @@
+databaseChangeLog:
+  - changeSet:
+      id: 012-add-language-code-to-resumes-and-exports
+      author: resumepilot
+      changes:
+        - addColumn:
+            tableName: generated_resumes
+            columns:
+              - column:
+                  name: language_code
+                  type: VARCHAR(15)
+                  defaultValue: en
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: generated_resume_versions
+            columns:
+              - column:
+                  name: language_code
+                  type: VARCHAR(15)
+                  defaultValue: en
+                  constraints:
+                    nullable: false
+        - addColumn:
+            tableName: document_exports
+            columns:
+              - column:
+                  name: language_code
+                  type: VARCHAR(15)
+                  defaultValue: en
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 012-create-cover-letters-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: cover_letters
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cl_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: job_description_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cl_job_description
+                    references: job_descriptions(id)
+                    deleteCascade: false
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cl_mrv
+                    references: master_resume_versions(id)
+                    deleteCascade: false
+              - column:
+                  name: generated_resume_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_cl_generated_resume
+                    references: generated_resumes(id)
+                    deleteCascade: false
+              - column:
+                  name: template_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cl_template
+                    references: resume_templates(id)
+                    deleteCascade: false
+              - column:
+                  name: title
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: company_name
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_title
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: language_code
+                  type: VARCHAR(15)
+                  defaultValue: en
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tone
+                  type: VARCHAR(40)
+                  defaultValue: PROFESSIONAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(40)
+                  defaultValue: DRAFT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_version_number
+                  type: INT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active_version_id
+                  type: BIGINT
+              - column:
+                  name: last_edited_at
+                  type: TIMESTAMP
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP
+        - createIndex:
+            tableName: cover_letters
+            indexName: idx_cl_user_deleted_updated
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: deleted_at
+              - column:
+                  name: updated_at
+
+  - changeSet:
+      id: 012-create-cover-letter-versions-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: cover_letter_versions
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: cover_letter_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_clv_cover_letter
+                    references: cover_letters(id)
+                    deleteCascade: true
+              - column:
+                  name: version_number
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version_note
+                  type: VARCHAR(255)
+              - column:
+                  name: template_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_clv_template
+                    references: resume_templates(id)
+                    deleteCascade: false
+              - column:
+                  name: language_code
+                  type: VARCHAR(15)
+                  defaultValue: en
+                  constraints:
+                    nullable: false
+              - column:
+                  name: tone
+                  type: VARCHAR(40)
+                  defaultValue: PROFESSIONAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: contact_info_json
+                  type: CLOB
+              - column:
+                  name: recipient_name
+                  type: VARCHAR(180)
+              - column:
+                  name: recipient_title
+                  type: VARCHAR(180)
+              - column:
+                  name: company_address
+                  type: VARCHAR(350)
+              - column:
+                  name: letter_date
+                  type: VARCHAR(80)
+              - column:
+                  name: subject_line
+                  type: VARCHAR(300)
+              - column:
+                  name: salutation
+                  type: VARCHAR(200)
+              - column:
+                  name: opening_paragraph
+                  type: CLOB
+              - column:
+                  name: body_paragraphs_json
+                  type: CLOB
+              - column:
+                  name: closing_paragraph
+                  type: CLOB
+              - column:
+                  name: sign_off
+                  type: VARCHAR(150)
+              - column:
+                  name: signature_name
+                  type: VARCHAR(150)
+              - column:
+                  name: keywords_highlighted_json
+                  type: CLOB
+              - column:
+                  name: tailoring_notes
+                  type: CLOB
+              - column:
+                  name: ai_model
+                  type: VARCHAR(100)
+              - column:
+                  name: prompt_version
+                  type: VARCHAR(60)
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - addUniqueConstraint:
+            tableName: cover_letter_versions
+            columnNames: cover_letter_id, version_number
+            constraintName: uk_clv_letter_version
+
+  - changeSet:
+      id: 012-create-cover-letter-exports-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: cover_letter_exports
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cle_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: cover_letter_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cle_cover_letter
+                    references: cover_letters(id)
+                    deleteCascade: true
+              - column:
+                  name: cover_letter_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cle_version
+                    references: cover_letter_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: template_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_cle_template
+                    references: resume_templates(id)
+                    deleteCascade: false
+              - column:
+                  name: language_code
+                  type: VARCHAR(15)
+                  defaultValue: en
+                  constraints:
+                    nullable: false
+              - column:
+                  name: export_format
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_size_bytes
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: cover_letter_exports
+            indexName: idx_cle_user_letter
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: cover_letter_id
+

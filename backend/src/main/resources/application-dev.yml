@@ -1,0 +1,10 @@
+logging:
+  level:
+    com.resumepilot: DEBUG
+    liquibase: INFO
+    org.hibernate.SQL: WARN
+
+app:
+  security:
+    expose-reset-token-in-response: true
+

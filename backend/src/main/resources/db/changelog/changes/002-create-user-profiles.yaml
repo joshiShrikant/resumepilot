@@ -1,0 +1,62 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-user-profiles-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: user_profiles
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_user_profiles_user
+                    foreignKeyName: fk_user_profiles_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: headline
+                  type: VARCHAR(200)
+              - column:
+                  name: phone
+                  type: VARCHAR(40)
+              - column:
+                  name: location
+                  type: VARCHAR(150)
+              - column:
+                  name: linkedin_url
+                  type: VARCHAR(500)
+              - column:
+                  name: github_url
+                  type: VARCHAR(500)
+              - column:
+                  name: portfolio_url
+                  type: VARCHAR(500)
+              - column:
+                  name: bio
+                  type: CLOB
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+

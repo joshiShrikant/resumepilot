@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:resumepilot_test;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        type:
+          preferred_boolean_jdbc_type: BOOLEAN
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+app:
+  jwt:
+    secret: test-resumepilot-jwt-secret-key-with-more-than-32-characters-123456
+    access-expiration-ms: 900000
+    refresh-expiration-ms: 604800000
+  upload:
+    directory: ${java.io.tmpdir}/resumepilot-test-uploads
+  ai:
+    provider: mock
+  rate-limit:
+    enabled: false
+  security:
+    expose-reset-token-in-response: true

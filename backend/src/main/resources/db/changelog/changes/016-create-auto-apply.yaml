@@ -1,0 +1,218 @@
+databaseChangeLog:
+  - changeSet:
+      id: 016-create-auto-apply-profiles-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: auto_apply_profiles
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_aap_user
+                    foreignKeyName: fk_aap_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: work_authorization
+                  type: VARCHAR(160)
+              - column:
+                  name: requires_sponsorship
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notice_period
+                  type: VARCHAR(120)
+              - column:
+                  name: salary_expectation
+                  type: VARCHAR(120)
+              - column:
+                  name: willing_to_relocate
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: remote_preference
+                  type: VARCHAR(80)
+              - column:
+                  name: years_experience
+                  type: VARCHAR(40)
+              - column:
+                  name: current_company
+                  type: VARCHAR(160)
+              - column:
+                  name: current_title
+                  type: VARCHAR(160)
+              - column:
+                  name: city
+                  type: VARCHAR(120)
+              - column:
+                  name: country
+                  type: VARCHAR(120)
+              - column:
+                  name: default_cover_note
+                  type: CLOB
+              - column:
+                  name: custom_qa_json
+                  type: CLOB
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 016-create-auto-apply-applications-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: auto_apply_applications
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_aaa_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: job_description_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_aaa_job_description
+                    references: job_descriptions(id)
+                    deleteCascade: false
+              - column:
+                  name: generated_resume_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_aaa_generated_resume
+                    references: generated_resumes(id)
+                    deleteCascade: false
+              - column:
+                  name: cover_letter_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_aaa_cover_letter
+                    references: cover_letters(id)
+                    deleteCascade: false
+              - column:
+                  name: source_url
+                  type: VARCHAR(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: apply_url
+                  type: VARCHAR(1000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ats_platform
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: company_name
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_title
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_location
+                  type: VARCHAR(150)
+              - column:
+                  name: scrape_status
+                  type: VARCHAR(40)
+                  defaultValue: SCRAPED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: scrape_message
+                  type: VARCHAR(500)
+              - column:
+                  name: status
+                  type: VARCHAR(40)
+                  defaultValue: PREPARING
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fill_payload_json
+                  type: CLOB
+              - column:
+                  name: screening_qa_json
+                  type: CLOB
+              - column:
+                  name: fields_detected_count
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fields_filled_count
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notes
+                  type: CLOB
+              - column:
+                  name: applied_at
+                  type: TIMESTAMP
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP
+        - createIndex:
+            tableName: auto_apply_applications
+            indexName: idx_aaa_user_deleted_updated
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: deleted_at
+              - column:
+                  name: updated_at

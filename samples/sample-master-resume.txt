@@ -1,0 +1,51 @@
+Alex Rivera
+alex.rivera@example.com | +1 (206) 555-0148 | Seattle, WA
+https://www.linkedin.com/in/alex-rivera-dev | https://github.com/alexriveradev | https://alexrivera.dev
+
+PROFESSIONAL SUMMARY
+Senior Full-Stack Software Engineer with 7+ years of experience designing, building, and scaling financial and SaaS web platforms using Java 21, Spring Boot, Angular, TypeScript, MySQL, Liquibase, and AWS. Proven record of delivering multi-tenant REST APIs, high-throughput event pipelines, clean Angular Material interfaces, and automated document workflows.
+
+TECHNICAL SKILLS
+Languages: Java, TypeScript, JavaScript, SQL, Python
+Backend: Spring Boot, Spring Security, Spring Data JPA, Hibernate, SpringDoc OpenAPI, JWT, REST APIs
+Frontend: Angular, Angular Material, RxJS, NgRx, SCSS, HTML5
+Databases & Migrations: MySQL, PostgreSQL, Redis, Liquibase
+Cloud & DevOps: AWS, Docker, GitHub Actions, Nginx, Maven
+Testing & Quality: JUnit, Mockito, Jasmine, Karma
+
+WORK EXPERIENCE
+Senior Full-Stack Engineer | Meridian FinTech Systems | Mar 2022 - Present
+- Architected multi-tenant billing and invoicing microservices in Java 21 and Spring Boot 3 serving 120,000+ monthly active business accounts.
+- Led frontend modernization from legacy templates to Angular standalone components with Reactive Forms and Angular Material, cutting average task completion time by 35%.
+- Designed deterministic database schema evolution pipelines using Liquibase and MySQL 8 across 4 deployment environments with zero-downtime rollbacks.
+- Implemented automated PDF and Word DOCX statement exports powered by Apache PDFBox and Apache POI.
+- Mentored 5 mid-level engineers through architecture design reviews, clean API contracts, and JUnit 5/Mockito integration test coverage targets above 85%.
+
+Software Engineer II | Cascade Cloud Commerce | Jul 2019 - Feb 2022
+- Developed high-availability REST APIs for inventory synchronization, order orchestration, and JWT-authenticated partner webhooks using Spring Boot and PostgreSQL.
+- Built real-time operational analytics dashboards in Angular and RxJS backed by optimized MySQL read queries and Redis caching.
+- Containerized backend and Nginx frontend services using multi-stage Docker builds, reducing container image sizes by 48%.
+
+Software Engineer | Puget Sound Digital Labs | Jun 2018 - Jun 2019
+- Implemented customer portal workflows in Angular, TypeScript, and Spring MVC with full role-based access control.
+- Automated regression test suites using JUnit, Mockito, and Karma to verify critical API and form validation rules on every pull request.
+
+KEY PROJECTS
+LedgerFlow Document & Compliance Engine | https://github.com/alexriveradev/ledgerflow
+- Built an open-source template-driven DOCX and PDF financial report generator using Java, Spring Boot, Apache POI, and Apache PDFBox.
+- Added strict JSON schema validation and PII scrubbing utilities prior to external API calls.
+
+Streamline CI Quality Gate | https://github.com/alexriveradev/streamline-gate
+- Created a Dockerized build-health dashboard aggregating Maven test coverage and Angular bundle metrics using Angular Material and MySQL.
+
+EDUCATION
+B.S. in Computer Science | University of Washington | 2014 - 2018
+
+CERTIFICATIONS
+- AWS Certified Developer - Associate | Amazon Web Services | 2023
+- Oracle Certified Professional: Java SE 17 Developer | Oracle | 2022
+
+AWARDS AND ACHIEVEMENTS
+- Engineering Excellence Award (Meridian FinTech, 2024) for zero-incident migration of 40M+ billing rows via Liquibase.
+- Winner, Internal FinTech Accessibility Hackathon (2023) for Angular Material WCAG AA audit tooling.
+

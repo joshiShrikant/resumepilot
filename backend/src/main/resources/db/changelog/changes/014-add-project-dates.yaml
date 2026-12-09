@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 014-add-project-dates
+      author: resumepilot
+      changes:
+        - addColumn:
+            tableName: master_resume_projects
+            columns:
+              - column:
+                  name: start_date
+                  type: VARCHAR(40)
+              - column:
+                  name: end_date
+                  type: VARCHAR(40)
+              - column:
+                  name: is_current
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+

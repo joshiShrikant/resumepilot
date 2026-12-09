@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "ResumePilot AI — Auto-Apply Co-Pilot",
+  "version": "1.0.0",
+  "description": "Co-Pilot assistant: captures job postings from your signed-in tabs, auto-fills ATS forms (Greenhouse, Lever, Ashby, Workday, SmartRecruiters), attaches tailored PDFs, and pauses for your review before submitting.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:*/*",
+    "http://127.0.0.1:*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ResumePilot Auto-Apply Co-Pilot"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost:*/*",
+        "http://127.0.0.1:*/*"
+      ],
+      "js": [
+        "auth-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

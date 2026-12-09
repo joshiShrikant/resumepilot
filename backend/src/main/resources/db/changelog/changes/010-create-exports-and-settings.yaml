@@ -1,0 +1,146 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-create-document-exports-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: document_exports
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_de_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: generated_resume_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_de_generated_resume
+                    references: generated_resumes(id)
+                    deleteCascade: true
+              - column:
+                  name: generated_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_de_grv
+                    references: generated_resume_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: template_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_de_template
+                    references: resume_templates(id)
+                    deleteCascade: false
+              - column:
+                  name: export_format
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_size_bytes
+                  type: BIGINT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: document_exports
+            indexName: idx_de_user_resume
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: generated_resume_id
+
+  - changeSet:
+      id: 010-create-user-settings-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: user_settings
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_user_settings_user
+                    foreignKeyName: fk_us_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: default_template_id
+                  type: BIGINT
+                  constraints:
+                    foreignKeyName: fk_us_template
+                    references: resume_templates(id)
+                    deleteCascade: false
+              - column:
+                  name: autosave_enabled
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: autosave_interval_sec
+                  type: INT
+                  defaultValueNumeric: 10
+                  constraints:
+                    nullable: false
+              - column:
+                  name: preferred_ai_tone
+                  type: VARCHAR(50)
+                  defaultValue: PROFESSIONAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: include_ats_warnings
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+

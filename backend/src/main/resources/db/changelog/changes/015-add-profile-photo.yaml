@@ -1,0 +1,27 @@
+databaseChangeLog:
+  - changeSet:
+      id: 015-add-profile-photo-to-user-profiles
+      author: resumepilot
+      changes:
+        - addColumn:
+            tableName: user_profiles
+            columns:
+              - column:
+                  name: photo_url
+                  type: CLOB
+  - changeSet:
+      id: 015-add-profile-photo-to-master-resume-versions
+      author: resumepilot
+      changes:
+        - addColumn:
+            tableName: master_resume_versions
+            columns:
+              - column:
+                  name: photo_url
+                  type: CLOB
+              - column:
+                  name: include_photo
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false

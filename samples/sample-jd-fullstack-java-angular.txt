@@ -1,0 +1,22 @@
+Nimbus FinTech — Senior Full-Stack Engineer (Java & Angular)
+Location: Remote (US / Pacific Time)
+Employment Type: Full-Time
+
+About the Role
+Nimbus FinTech is looking for a Senior Full-Stack Engineer to lead end-to-end delivery of our next-generation treasury automation and document generation suite. You will partner closely with product, security, and platform teams to build resilient Spring Boot services and responsive Angular interfaces.
+
+Required Qualifications & Responsibilities
+- 5+ years of production experience building backend services with Java (Java 17/21), Spring Boot, Spring Security, and JWT authentication.
+- Strong frontend engineering skills with Angular (17+), TypeScript, Angular Material, RxJS, and Reactive Forms.
+- Deep experience with relational database modeling and schema migrations in MySQL 8 using Liquibase.
+- Hands-on experience containerizing full-stack applications with Docker, Nginx, and CI/CD pipelines.
+- Proven track record writing automated backend tests (JUnit, Mockito) and frontend tests (Jasmine, Karma).
+- Experience with document processing APIs (Apache POI or PDFBox), REST API design, and OpenAPI/Swagger documentation.
+- Strong technical leadership, mentoring peers, ownership, code review, and cross-functional collaboration in an Agile environment.
+- Bachelor's degree in Computer Science or equivalent practical experience.
+
+Preferred / Bonus Qualifications (Nice to Have)
+- Production experience with Kubernetes orchestration and Helm charts.
+- Hands-on experience building event-driven streaming pipelines with Apache Kafka.
+- Familiarity with GraphQL federation APIs and Terraform infrastructure-as-code.
+

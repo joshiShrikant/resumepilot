@@ -1,0 +1,255 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-create-generated-resumes-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: generated_resumes
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_gr_user
+                    references: users(id)
+                    deleteCascade: true
+              - column:
+                  name: job_description_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_gr_job_description
+                    references: job_descriptions(id)
+                    deleteCascade: false
+              - column:
+                  name: master_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_gr_mrv
+                    references: master_resume_versions(id)
+                    deleteCascade: false
+              - column:
+                  name: template_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_gr_template
+                    references: resume_templates(id)
+                    deleteCascade: false
+              - column:
+                  name: title
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: company_name
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: job_title
+                  type: VARCHAR(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(40)
+                  defaultValue: DRAFT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: estimated_ats_score
+                  type: INT
+              - column:
+                  name: current_version_number
+                  type: INT
+                  defaultValueNumeric: 1
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active_version_id
+                  type: BIGINT
+              - column:
+                  name: last_edited_at
+                  type: TIMESTAMP
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+              - column:
+                  name: deleted_at
+                  type: TIMESTAMP
+        - createIndex:
+            tableName: generated_resumes
+            indexName: idx_gr_user_deleted_updated
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: deleted_at
+              - column:
+                  name: updated_at
+
+  - changeSet:
+      id: 008-create-generated-resume-versions-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: generated_resume_versions
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: generated_resume_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_grv_generated_resume
+                    references: generated_resumes(id)
+                    deleteCascade: true
+              - column:
+                  name: version_number
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: version_note
+                  type: VARCHAR(255)
+              - column:
+                  name: template_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_grv_template
+                    references: resume_templates(id)
+                    deleteCascade: false
+              - column:
+                  name: estimated_ats_score
+                  type: INT
+              - column:
+                  name: contact_info_json
+                  type: CLOB
+              - column:
+                  name: professional_summary
+                  type: CLOB
+              - column:
+                  name: tailoring_notes
+                  type: CLOB
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - addUniqueConstraint:
+            tableName: generated_resume_versions
+            columnNames: generated_resume_id, version_number
+            constraintName: uk_grv_resume_version
+
+  - changeSet:
+      id: 008-create-generated-resume-sections-table
+      author: resumepilot
+      changes:
+        - createTable:
+            tableName: generated_resume_sections
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: generated_resume_version_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_grs_version
+                    references: generated_resume_versions(id)
+                    deleteCascade: true
+              - column:
+                  name: section_type
+                  type: VARCHAR(60)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: section_title
+                  type: VARCHAR(150)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_order
+                  type: INT
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: visible
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content_json
+                  type: CLOB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_by
+                  type: BIGINT
+        - createIndex:
+            tableName: generated_resume_sections
+            indexName: idx_grs_version_order
+            columns:
+              - column:
+                  name: generated_resume_version_id
+              - column:
+                  name: display_order
+
