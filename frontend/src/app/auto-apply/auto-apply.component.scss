@@ -1,0 +1,49 @@
+.auto-apply-page {
+  padding-top: 16px;
+  padding-bottom: 24px;
+}
+.header-compact {
+  margin-bottom: 14px;
+}
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.stat-pill {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  .stat-num {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .stat-lbl {
+    font-size: 0.76rem;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  &.pill-ready { border-left: 4px solid #1e3a8a; }
+  &.pill-review { border-left: 4px solid #0284c7; }
+  &.pill-applied { border-left: 4px solid #16a34a; }
+  &.pill-warn { border-left: 4px solid #d97706; }
+}
+.copilot-split {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: 16px;
+  margin-top: 14px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .copilot-split {
+    grid-template-columns: 1fr;
+  }
+}

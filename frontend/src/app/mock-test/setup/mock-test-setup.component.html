@@ -1,0 +1,137 @@
+<section class="rp-card setup-card">
+  <div class="card-head">
+    <h2>Configure New AI Mock Test</h2>
+    <span class="rp-chip chip-accent">Always Freshly Generated</span>
+  </div>
+
+  <!-- Saved Job Link -->
+  @if (savedJobs().length > 0) {
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Optional: Pre-fill from Saved Job Application</mat-label>
+      <mat-select [(ngModel)]="form.selectedJobId" (selectionChange)="onSavedJobSelected($event.value)">
+        <mat-option [value]="null">-- Custom Position / Skills --</mat-option>
+        @for (job of savedJobs(); track job.id) {
+          <mat-option [value]="job.id">{{ job.jobTitle }} — {{ job.companyName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  }
+
+  <!-- Job Position -->
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Target Job Position</mat-label>
+    <input
+      matInput
+      [(ngModel)]="form.jobPositionInput"
+      placeholder="e.g. Senior Java &amp; Angular Full-Stack Developer">
+  </mat-form-field>
+
+  <!-- Skills Multi-Select + Custom Skill -->
+  <div class="config-block">
+    <div class="block-label">
+      <span>Select Skills &amp; Technologies ({{ form.selectedSkills().length }} selected)</span>
+      <span class="rp-muted" style="font-size:0.78rem;">Questions &amp; coding tasks adapt to your chosen stack</span>
+    </div>
+    <div class="skills-picker">
+      @for (skill of form.presetSkills(); track skill) {
+        <button
+          type="button"
+          class="skill-toggle-chip"
+          [class.selected]="form.isSkillSelected(skill)"
+          (click)="form.toggleSkill(skill)">
+          @if (form.isSkillSelected(skill)) {
+            <mat-icon>check</mat-icon>
+          }
+          <span>{{ skill }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="custom-skill-row">
+      <mat-form-field appearance="outline" style="flex:1;">
+        <mat-label>Add Any Other Developer Skill (e.g. Go, Kafka, Terraform, GraphQL, Next.js)</mat-label>
+        <input
+          matInput
+          [(ngModel)]="form.customSkillInput"
+          placeholder="Type skill &amp; press Enter or click Add"
+          (keyup.enter)="form.addCustomSkill()">
+      </mat-form-field>
+      <button
+        mat-stroked-button
+        color="primary"
+        type="button"
+        (click)="form.addCustomSkill()"
+        [disabled]="!form.customSkillInput.trim()"
+        style="height:52px;">
+        <mat-icon>add</mat-icon> Add Skill
+      </button>
+    </div>
+  </div>
+
+  <!-- Difficulty Selector -->
+  <div class="config-block">
+    <div class="block-label">Difficulty Level</div>
+    <div class="choice-grid-4">
+      @for (diff of form.difficultyOptions; track diff.value) {
+        <button
+          type="button"
+          class="choice-card"
+          [class.active]="form.selectedDifficulty === diff.value"
+          (click)="form.selectedDifficulty = diff.value">
+          <strong>{{ diff.label }}</strong>
+          <span>{{ diff.sub }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Question Count & Timer Selector -->
+  <div class="config-block">
+    <div class="block-label">Total Questions &amp; Countdown Timer</div>
+    <div class="choice-grid-4">
+      @for (opt of form.questionCountOptions; track opt.count) {
+        <button
+          type="button"
+          class="choice-card"
+          [class.active]="form.selectedQuestionCount === opt.count"
+          (click)="form.selectQuestionCount(opt.count, opt.defaultCoding)">
+          <strong>{{ opt.count }} Questions</strong>
+          <span>{{ opt.minutes }} min &middot; {{ opt.defaultCoding }} Coding</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Coding Question Count (2 to 4) & Feedback Mode -->
+  <div class="options-footer-row">
+    <mat-form-field appearance="outline" style="width:230px;">
+      <mat-label>Coding Challenges (2 to 4)</mat-label>
+      <mat-select [(ngModel)]="form.selectedCodingCount">
+        <mat-option [value]="2">2 Coding Questions</mat-option>
+        <mat-option [value]="3">3 Coding Questions</mat-option>
+        <mat-option [value]="4">4 Coding Questions</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-checkbox [(ngModel)]="form.instantFeedback">
+      Instant Correct/Wrong Check (show answer feedback immediately on click)
+    </mat-checkbox>
+  </div>
+
+  <div class="setup-cta-bar">
+    <div class="rp-muted" style="font-size:0.84rem;">
+      Mix: <strong>{{ form.selectedQuestionCount - form.selectedCodingCount }} MCQs</strong> +
+      <strong>{{ form.selectedCodingCount }} Coding Tasks</strong> &middot;
+      Timer: <strong>{{ form.minutesForCount(form.selectedQuestionCount) }} minutes</strong>
+    </div>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="start.emit()"
+      [disabled]="generating()">
+      <mat-icon>play_arrow</mat-icon>
+      <span>{{ generating() ? 'Generating AI Questions...' : 'Generate AI Mock Test & Start' }}</span>
+    </button>
+  </div>
+</section>

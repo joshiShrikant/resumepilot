@@ -1,0 +1,89 @@
+<mat-sidenav-container class="shell-container">
+  <mat-sidenav
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="!isMobile() || mobileMenuOpen()"
+    (closedStart)="mobileMenuOpen.set(false)"
+    class="shell-sidenav">
+    <div class="brand-header">
+      <div class="brand-logo">RP</div>
+      <div>
+        <div class="brand-name">ResumePilot AI</div>
+        <div class="brand-sub">Intelligent ATS Studio</div>
+      </div>
+    </div>
+
+    <mat-nav-list class="nav-list">
+      @for (link of navLinks; track link.route) {
+        <a
+          mat-list-item
+          [routerLink]="link.route"
+          routerLinkActive="active-link"
+          [routerLinkActiveOptions]="{ exact: !!link.exact }"
+          (click)="isMobile() && mobileMenuOpen.set(false)">
+          <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+          <span matListItemTitle>{{ link.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+
+    <div class="sidenav-footer">
+      @if (aiStatus()) {
+        <div class="ai-status-box" matTooltip="Configured backend AI provider">
+          <div class="ai-dot" [class.live]="!aiStatus()!.mockMode"></div>
+          <div>
+            <div class="ai-label">AI: {{ aiStatus()!.activeProvider | uppercase }}</div>
+            <div class="ai-model">{{ aiStatus()!.configuredModel }}</div>
+          </div>
+        </div>
+      }
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="shell-content">
+    <mat-toolbar class="shell-toolbar">
+      @if (isMobile()) {
+        <button mat-icon-button (click)="mobileMenuOpen.set(!mobileMenuOpen())" aria-label="Toggle navigation">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+
+      <span class="toolbar-spacer"></span>
+
+      <a mat-flat-button color="primary" routerLink="/generate" class="quick-cta">
+        <mat-icon>auto_awesome</mat-icon>
+        <span>Create Tailored Resume</span>
+      </a>
+
+      <button mat-button [matMenuTriggerFor]="userMenu" class="user-menu-btn">
+        <mat-icon>account_circle</mat-icon>
+        <span class="user-name">{{ authService.currentUser()?.fullName || 'Account' }}</span>
+        <mat-icon>expand_more</mat-icon>
+      </button>
+
+      <mat-menu #userMenu="matMenu">
+        <div class="menu-user-info" disabled>
+          <strong>{{ authService.currentUser()?.fullName }}</strong>
+          <small>{{ authService.currentUser()?.email }}</small>
+        </div>
+        <mat-divider></mat-divider>
+        <a mat-menu-item routerLink="/master-resume">
+          <mat-icon>badge</mat-icon>
+          <span>My Master Resume</span>
+        </a>
+        <a mat-menu-item routerLink="/settings">
+          <mat-icon>settings</mat-icon>
+          <span>Settings</span>
+        </a>
+        <mat-divider></mat-divider>
+        <button mat-menu-item (click)="authService.logout()">
+          <mat-icon color="warn">logout</mat-icon>
+          <span>Logout</span>
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <main class="shell-main">
+      <router-outlet></router-outlet>
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

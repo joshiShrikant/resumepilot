@@ -1,0 +1,64 @@
+<div class="rp-page mock-test-page">
+  <!-- Setup and history -->
+  @if (!activeTest()) {
+    <div class="rp-page-header header-compact">
+      <div>
+        <h1>AI Technical Mock Test Studio</h1>
+        <p>Generate fresh AI-powered assessments (10–50 questions + live coding tasks) tailored to your target job position, skills, and difficulty level.</p>
+      </div>
+    </div>
+
+    <!-- Lifetime Stats Strip -->
+    <div class="stats-strip">
+      <div class="stat-pill">
+        <span class="stat-num">{{ totalTestsStat() }}</span>
+        <span class="stat-lbl">Mock Tests Created</span>
+      </div>
+      <div class="stat-pill pill-done">
+        <span class="stat-num">{{ completedTestsStat() }}</span>
+        <span class="stat-lbl">Completed</span>
+      </div>
+      <div class="stat-pill pill-avg">
+        <span class="stat-num">{{ averageScoreStat() }}%</span>
+        <span class="stat-lbl">Average Score</span>
+      </div>
+      <div class="stat-pill pill-best">
+        <span class="stat-num">{{ bestScoreStat() }}%</span>
+        <span class="stat-lbl">Best Score</span>
+      </div>
+    </div>
+
+    @if (generating() || loadingHistory()) {
+      <mat-progress-bar mode="indeterminate" style="margin-bottom:14px;"></mat-progress-bar>
+    }
+
+    <div class="setup-history-grid">
+      <app-mock-test-setup
+        [form]="setupForm"
+        [savedJobs]="savedJobs()"
+        [generating]="generating()"
+        (start)="startMockTest()" />
+
+      <app-mock-test-history
+        [items]="historyItems()"
+        [total]="totalHistoryElements()"
+        [pageIndex]="historyPageIndex()"
+        [pageSize]="historyPageSize"
+        [statusFilter]="historyStatusFilter"
+        (statusFilterChange)="historyStatusFilter = $event; loadHistory(0)"
+        (open)="openTest($event)"
+        (remove)="deleteTest($event)"
+        (page)="onHistoryPage($event)" />
+    </div>
+  }
+
+  <!-- Active exam -->
+  @else if (activeTest()!.test.status === 'IN_PROGRESS') {
+    <app-mock-exam [test]="activeTest()!" (submitted)="onTestSubmitted($event)" (exit)="exitToSetup()" />
+  }
+
+  <!-- Completed results and improvement report -->
+  @else {
+    <app-mock-test-results [test]="activeTest()!" (practice)="practiceWeakTopics($event)" (exit)="exitToSetup()" />
+  }
+</div>

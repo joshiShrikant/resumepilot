@@ -1,0 +1,160 @@
+<h2 mat-dialog-title class="dialog-title">
+  <mat-icon color="primary">style</mat-icon>
+  <span>Create Custom Resume Template</span>
+</h2>
+
+<mat-dialog-content class="dialog-body">
+  <form [formGroup]="form" (ngSubmit)="submit()" class="template-form">
+    <!-- Row 1: Name, Category, ATS -->
+    <div class="form-row-3">
+      <mat-form-field appearance="outline">
+        <mat-label>Template Name</mat-label>
+        <input matInput formControlName="name" placeholder="e.g. Modern Teal Studio">
+        @if (form.controls.name.invalid && form.controls.name.touched) {
+          <mat-error>Name is required</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Category</mat-label>
+        <mat-select formControlName="category">
+          <mat-option value="CUSTOM">Custom</mat-option>
+          <mat-option value="PROFESSIONAL">Professional</mat-option>
+          <mat-option value="TECHNICAL">Technical</mat-option>
+          <mat-option value="EXECUTIVE">Executive</mat-option>
+          <mat-option value="EUROPEAN">European / DACH</mat-option>
+          <mat-option value="MINIMAL">Minimalist</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <div class="ats-checkbox-col">
+        <mat-checkbox formControlName="atsFriendly">ATS-Safe Layout</mat-checkbox>
+      </div>
+    </div>
+
+    <!-- Description -->
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Description</mat-label>
+      <input matInput formControlName="description" placeholder="Contemporary layout with bold header accent styling">
+    </mat-form-field>
+
+    <!-- Presets -->
+    <div class="presets-section">
+      <span class="preset-label">Color Presets:</span>
+      <div class="preset-chips">
+        @for (p of presets; track p.name) {
+          <button
+            type="button"
+            class="preset-chip"
+            (click)="applyPreset(p)"
+            [title]="p.name">
+            <span class="color-dot" [style.background]="p.accent"></span>
+            <span>{{ p.name }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Color & Typography Styling -->
+    <div class="form-row-4">
+      <div class="color-picker-item">
+        <label>Accent Color</label>
+        <div class="color-input-wrap">
+          <input type="color" formControlName="accentColor" aria-label="Accent Color">
+          <code>{{ form.get('accentColor')?.value }}</code>
+        </div>
+      </div>
+
+      <div class="color-picker-item">
+        <label>Secondary Color</label>
+        <div class="color-input-wrap">
+          <input type="color" formControlName="secondaryColor" aria-label="Secondary Color">
+          <code>{{ form.get('secondaryColor')?.value }}</code>
+        </div>
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Font Family</mat-label>
+        <mat-select formControlName="fontFamily">
+          <mat-option value="Helvetica">Helvetica (Clean Sans)</mat-option>
+          <mat-option value="Arial">Arial (Standard)</mat-option>
+          <mat-option value="Times">Times (Classic Serif)</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Header Align</mat-label>
+        <mat-select formControlName="headerAlignment">
+          <mat-option value="LEFT">Left</mat-option>
+          <mat-option value="CENTER">Centered</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <!-- Margin & Section Divider -->
+    <div class="form-row-3">
+      <mat-form-field appearance="outline">
+        <mat-label>Section Divider</mat-label>
+        <mat-select formControlName="sectionDivider">
+          <mat-option value="LINE">Accent Line</mat-option>
+          <mat-option value="SOLID_DARK">Dark Rule</mat-option>
+          <mat-option value="NONE">Minimal Spacing</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Heading Size (pt)</mat-label>
+        <input matInput type="number" min="10" max="16" formControlName="headingSizePt">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Margin (inches)</mat-label>
+        <input matInput type="number" step="0.05" min="0.4" max="1.2" formControlName="marginInches">
+      </mat-form-field>
+    </div>
+
+    <!-- Live Visual Preview Box -->
+    <div class="preview-box" [style.font-family]="form.get('fontFamily')?.value">
+      <div
+        class="pv-header"
+        [class.pv-center]="form.get('headerAlignment')?.value === 'CENTER'">
+        <div class="pv-name" [style.color]="form.get('accentColor')?.value">
+          Alex Morgan
+        </div>
+        <div class="pv-contact" [style.color]="form.get('secondaryColor')?.value">
+          alex&#64;example.com &bull; +1 (555) 019-2834 &bull; Seattle, WA
+        </div>
+      </div>
+
+      <div class="pv-section">
+        <div
+          class="pv-sec-title"
+          [style.color]="form.get('accentColor')?.value"
+          [class.pv-divider-line]="form.get('sectionDivider')?.value === 'LINE'"
+          [class.pv-divider-dark]="form.get('sectionDivider')?.value === 'SOLID_DARK'"
+          [style.border-color]="form.get('accentColor')?.value">
+          PROFESSIONAL EXPERIENCE
+        </div>
+        <div class="pv-entry">
+          <div class="pv-entry-title">
+            <strong>Staff Software Engineer</strong> &mdash; CloudScale Systems
+          </div>
+          <div class="pv-bullet">&bull; Led architecture of distributed backend microservices handling 10k+ req/sec.</div>
+        </div>
+      </div>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-stroked-button type="button" (click)="dialogRef.close(null)">Cancel</button>
+  <button
+    mat-flat-button
+    color="primary"
+    type="button"
+    (click)="submit()"
+    [disabled]="saving() || form.invalid">
+    <mat-icon>{{ saving() ? 'hourglass_empty' : 'check' }}</mat-icon>
+    <span>{{ saving() ? 'Saving Template...' : 'Save &amp; Apply Template' }}</span>
+  </button>
+</mat-dialog-actions>

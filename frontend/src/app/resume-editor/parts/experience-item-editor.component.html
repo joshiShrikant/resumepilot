@@ -1,0 +1,71 @@
+<div class="nested-item">
+  <div class="block-head">
+    <strong>{{ item['jobTitle'] || 'Role' }} — {{ item['companyName'] }}</strong>
+    <div class="rp-actions-row">
+      <button mat-stroked-button [matMenuTriggerFor]="expAiMenu" [disabled]="aiBusy()">
+        <mat-icon>auto_awesome</mat-icon> AI Action
+      </button>
+      <mat-menu #expAiMenu="matMenu">
+        @for (act of actions(); track act.code) {
+          <button mat-menu-item (click)="aiAction.emit(act.code)">{{ act.label }}</button>
+        }
+      </mat-menu>
+      <button mat-icon-button (click)="move.emit(-1)" [disabled]="isFirst()">
+        <mat-icon>arrow_upward</mat-icon>
+      </button>
+      <button mat-icon-button (click)="move.emit(1)" [disabled]="isLast()">
+        <mat-icon>arrow_downward</mat-icon>
+      </button>
+      <button mat-icon-button color="warn" (click)="remove.emit()">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </div>
+  <div class="rp-grid-2">
+    <mat-form-field appearance="outline">
+      <mat-label>Job Title</mat-label>
+      <input matInput [ngModel]="item['jobTitle']" (ngModelChange)="item['jobTitle'] = $event; recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Company</mat-label>
+      <input matInput [ngModel]="item['companyName']" (ngModelChange)="item['companyName'] = $event; recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Start Date</mat-label>
+      <input matInput [ngModel]="item['startDate']" (ngModelChange)="item['startDate'] = $event; recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>End Date</mat-label>
+      <input matInput [ngModel]="item['endDate']" (ngModelChange)="item['endDate'] = $event; recordMutation()">
+    </mat-form-field>
+  </div>
+
+  <div class="bullets-editor">
+    <div class="diff-label">Bullet Points</div>
+    @for (b of asStrings(item['bullets']); track $index; let bIdx = $index) {
+      <div class="bullet-row">
+        <input
+          class="bullet-input"
+          [ngModel]="b"
+          (ngModelChange)="updateBullet(bIdx, $event)">
+        <button mat-icon-button (click)="moveBullet(bIdx, -1)" [disabled]="bIdx === 0">
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+        <button mat-icon-button (click)="moveBullet(bIdx, 1)" [disabled]="bIdx === asStrings(item['bullets']).length - 1">
+          <mat-icon>arrow_downward</mat-icon>
+        </button>
+        <button mat-icon-button color="warn" (click)="removeBullet(bIdx)">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    }
+    <button mat-button type="button" (click)="addBullet()">
+      <mat-icon>add</mat-icon> Add Bullet
+    </button>
+  </div>
+
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Technologies (comma-separated)</mat-label>
+    <input matInput [ngModel]="asComma(item['technologies'])" (ngModelChange)="setComma('technologies', $event)">
+  </mat-form-field>
+</div>

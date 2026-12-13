@@ -122,7 +122,7 @@ describe('ResumeEditorComponent', () => {
     // Edit summary -> Undo -> Redo
     comp.draftSummary = 'Manually revised summary.';
     comp.recordMutation();
-    expect(comp.undoStack.length).toBe(1);
+    expect(comp.session.undoCount).toBe(1);
 
     comp.undo();
     expect(comp.draftSummary).toBe('Original summary text.');
@@ -156,6 +156,56 @@ describe('ResumeEditorComponent', () => {
     comp.regenerateSummary('ALIGN_JD');
     comp.acceptAiSuggestion();
     expect(comp.draftSummary).toBe('AI polished summary aligned to JD.');
+  });
+
+  function createEmbedded() {
+    const fixture = TestBed.createComponent(ResumeEditorComponent);
+    const comp = fixture.componentInstance;
+    comp.embedded = true;
+    comp.resumeInput = JSON.parse(JSON.stringify(sampleResume));
+    fixture.detectChanges();
+    return comp;
+  }
+
+  it('imports missing master experiences into a section and records an undo step', () => {
+    masterSpy.getCurrent.and.returnValue(
+      of({
+        experiences: [{ companyName: 'Brand New Co', jobTitle: 'Architect', current: false, responsibilities: ['Designed'], achievements: [], technologies: [] }],
+      } as any)
+    );
+    const comp = createEmbedded();
+    const expSection = comp.draftSections.find((s) => s.sectionType === 'EXPERIENCE')!;
+    const before = (expSection.content['items'] as unknown[]).length;
+
+    comp.importAllExperiencesFromMaster(expSection);
+
+    expect((expSection.content['items'] as unknown[]).length).toBe(before + 1);
+    expect(comp.session.undoCount).toBe(1);
+    expect(toastSpy.success).toHaveBeenCalledWith('Imported 1 experience(s) from Master Resume');
+  });
+
+  it('pulls master and JD skills into a skills section', () => {
+    masterSpy.getCurrent.and.returnValue(of({ skills: [{ skillName: 'Kafka', category: 'BACKEND' }] } as any));
+    aiSpy.getLatestAnalysis.and.returnValue(of({ matchingSkills: ['Redis'] } as any));
+    const comp = createEmbedded();
+    comp.resume.set({ ...comp.resume()!, jobDescriptionId: 5 });
+    const skills = { sectionType: 'SKILLS', sectionTitle: 'Skills', displayOrder: 9, visible: true, content: {} as Record<string, unknown> };
+
+    comp.pullAllSkillsFromMasterAndJd(skills);
+
+    expect(aiSpy.getLatestAnalysis).toHaveBeenCalledWith(5);
+    expect(skills.content['groups']).toEqual([{ category: 'BACKEND', skills: ['Kafka', 'Redis'] }]);
+    expect(toastSpy.success).toHaveBeenCalledWith('Pulled 2 skill(s) from Master Resume & JD');
+  });
+
+  it('routes section item AI actions to the right regenerate call', () => {
+    const comp = createEmbedded();
+    spyOn(comp, 'regenerateExperience');
+    spyOn(comp, 'regenerateProject');
+    comp.onSectionAiAction(1, { itemType: 'EXPERIENCE', itemIndex: 0, actionType: 'ALIGN_JD' });
+    comp.onSectionAiAction(2, { itemType: 'PROJECTS', itemIndex: 3, actionType: 'MAKE_CONCISE' });
+    expect(comp.regenerateExperience).toHaveBeenCalledWith(1, 0, 'ALIGN_JD');
+    expect(comp.regenerateProject).toHaveBeenCalledWith(2, 3, 'MAKE_CONCISE');
   });
 });
 

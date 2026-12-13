@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { ResumeHistoryComponent } from './resume-history.component';
 import { ResumeService } from '../core/services/resume.service';
 import { ToastService } from '../core/services/toast.service';
+import { FileDownloadService } from '../core/services/file-download.service';
 
 describe('ResumeHistoryComponent', () => {
   let resumeSpy: jasmine.SpyObj<ResumeService>;
@@ -17,7 +18,6 @@ describe('ResumeHistoryComponent', () => {
     resumeSpy = jasmine.createSpyObj('ResumeService', [
       'list',
       'exportFile',
-      'triggerBlobDownload',
       'duplicate',
       'delete',
     ]);
@@ -70,13 +70,13 @@ describe('ResumeHistoryComponent', () => {
     const item = comp.resumes()[0];
 
     resumeSpy.exportFile.and.returnValue(of(new HttpResponse({ body: new Blob(['%PDF']) })));
-    resumeSpy.triggerBlobDownload.and.returnValue('Stripe_Java_Engineer_Resume.pdf');
+    const saveSpy = spyOn(TestBed.inject(FileDownloadService), 'save').and.returnValue('Stripe_Java_Engineer_Resume.pdf');
 
     comp.download(item, 'pdf');
 
     expect(resumeSpy.exportFile).toHaveBeenCalledWith(9, 'pdf');
-    expect(resumeSpy.triggerBlobDownload).toHaveBeenCalled();
-    expect(toastSpy.success).toHaveBeenCalled();
+    expect(saveSpy).toHaveBeenCalled();
+    expect(toastSpy.success).toHaveBeenCalledWith('Downloaded Stripe_Java_Engineer_Resume.pdf');
   });
 });
 

@@ -1,0 +1,91 @@
+<div class="rp-card" style="margin-top:14px;">
+  <div class="filters-bar">
+    <mat-form-field appearance="outline" style="flex:1;min-width:220px;">
+      <mat-label>Search company, job title, or ATS platform</mat-label>
+      <input matInput [(ngModel)]="search" (keyup.enter)="refresh.emit()">
+      <button mat-icon-button matSuffix type="button" (click)="refresh.emit()">
+        <mat-icon>search</mat-icon>
+      </button>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" style="width:220px;">
+      <mat-label>Co-Pilot Status</mat-label>
+      <mat-select [(ngModel)]="status" (selectionChange)="refresh.emit()">
+        <mat-option value="">All Statuses</mat-option>
+        <mat-option value="READY_TO_APPLY">Ready to Apply</mat-option>
+        <mat-option value="IN_BROWSER_REVIEW">In Browser Review</mat-option>
+        <mat-option value="APPLIED">Applied</mat-option>
+        <mat-option value="NEEDS_MANUAL_ACTION">Needs Manual Action</mat-option>
+        <mat-option value="FAILED">Failed</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (items().length === 0) {
+    <app-empty-state
+      icon="rocket_launch"
+      title="No Auto-Apply packets prepared yet"
+      description="Paste a job URL on the Co-Pilot Launchpad tab to scrape the JD, tailor your CV + cover letter, and generate auto-fill data."
+      actionLabel="Go to Launchpad"
+      (action)="goToLaunchpad.emit()">
+    </app-empty-state>
+  } @else {
+    <div class="tracker-list">
+      @for (item of items(); track item.id) {
+        <article class="tracker-row">
+          <div class="tracker-info">
+            <div class="tracker-top">
+              <strong>{{ item.companyName }} — {{ item.jobTitle }}</strong>
+              <span class="rp-chip chip-accent">{{ item.atsPlatform }}</span>
+              <span
+                class="rp-chip"
+                [class.chip-match]="item.status === 'APPLIED'"
+                [class.chip-partial]="item.status === 'IN_BROWSER_REVIEW' || item.status === 'NEEDS_MANUAL_ACTION'">
+                {{ item.status }}
+              </span>
+              @if (item.estimatedAtsScore != null) {
+                <app-ats-score-badge [score]="item.estimatedAtsScore"></app-ats-score-badge>
+              }
+            </div>
+            <div class="rp-muted" style="font-size:0.82rem;margin-top:4px;">
+              @if (item.jobLocation) { {{ item.jobLocation }} &middot; }
+              Scrape: {{ item.scrapeStatus }} &middot;
+              @if (item.fieldsDetectedCount > 0) {
+                Auto-filled {{ item.fieldsFilledCount }}/{{ item.fieldsDetectedCount }} fields &middot;
+              }
+              @if (item.appliedAt) {
+                Applied {{ item.appliedAt | date:'medium' }}
+              } @else {
+                Updated {{ item.updatedAt | date:'medium' }}
+              }
+            </div>
+          </div>
+
+          <div class="rp-actions-row">
+            <button mat-stroked-button type="button" (click)="review.emit(item)">
+              <mat-icon>tune</mat-icon> Review Packet
+            </button>
+            <button mat-stroked-button type="button" (click)="openForm.emit(item)">
+              <mat-icon>open_in_new</mat-icon> Open Form
+            </button>
+            @if (item.status !== 'APPLIED') {
+              <button mat-flat-button color="primary" type="button" (click)="markApplied.emit(item)">
+                <mat-icon>check</mat-icon> Applied
+              </button>
+            }
+            <button mat-icon-button color="warn" type="button" (click)="remove.emit(item)" matTooltip="Delete">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="pageSize"
+      [pageIndex]="pageIndex()"
+      (page)="page.emit($event)">
+    </mat-paginator>
+  }
+</div>

@@ -1,0 +1,29 @@
+<div class="rp-grid-2">
+  <section class="rp-card">
+    <h3>Required Experience &amp; Education</h3>
+    <p>{{ analysis().requiredExperienceSummary || 'Not specified explicitly.' }}</p>
+    <p class="rp-muted">{{ analysis().preferredExperienceSummary }}</p>
+    <p><strong>Education:</strong> {{ analysis().educationRequirements || 'Not specified' }}</p>
+  </section>
+
+  <section class="rp-card">
+    <h3>Key Responsibilities &amp; Soft Skills</h3>
+    <ul>
+      @for (r of analysis().responsibilities; track r) { <li>{{ r }}</li> }
+    </ul>
+    <div class="chip-wrap">
+      @for (ss of analysis().softSkills; track ss) {
+        <span class="rp-chip">{{ ss }}</span>
+      }
+    </div>
+  </section>
+</div>
+
+<section class="rp-card" style="margin-top:16px;">
+  <h3>Extracted Important ATS Keywords</h3>
+  <div class="chip-wrap">
+    @for (kw of analysis().importantAtsKeywords; track kw) {
+      <span class="rp-chip chip-accent">{{ kw }}</span>
+    }
+  </div>
+</section>

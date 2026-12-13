@@ -1,0 +1,145 @@
+<div class="rp-page">
+  <div class="rp-page-header">
+    <div>
+      <h1>Master Resume — Single Source of Truth</h1>
+      <p>Maintain verified career facts once. All tailored resumes draw strictly from this profile with automatic version snapshots.</p>
+    </div>
+  </div>
+
+  @if (loading() || uploading()) {
+    <mat-progress-bar mode="indeterminate" style="margin-bottom:16px;"></mat-progress-bar>
+  }
+
+  <div class="rp-truth-banner" style="margin-bottom:18px;">
+    <mat-icon>verified_user</mat-icon>
+    <div>
+      <strong>Factual Integrity &amp; Versioning:</strong>
+      Active version <strong>v{{ master()?.currentVersionNumber || 1 }}</strong>
+      @if (master()?.versionLabel) { ({{ master()!.versionLabel }}) }.
+      If an earlier version is referenced by a tailored resume, saving edits automatically creates a new master snapshot so older resumes stay untouched.
+    </div>
+  </div>
+
+  @if (showVersions()) {
+    <section class="rp-card" style="margin-bottom:20px;">
+      <div class="section-bar">
+        <h2>Saved Master Resume Versions</h2>
+        <button mat-button (click)="showVersions.set(false)">Hide</button>
+      </div>
+      <div class="versions-list">
+        @for (v of versions(); track v.id) {
+          <div class="version-item" [class.active]="v.current">
+            <div>
+              <strong>v{{ v.versionNumber }} — {{ v.versionLabel || 'Snapshot' }}</strong>
+              <div class="rp-muted" style="font-size:0.8rem;">
+                Source: {{ v.sourceType }} &middot; Updated {{ v.updatedAt | date:'medium' }}
+              </div>
+            </div>
+            <div class="rp-actions-row">
+              @if (v.current) {
+                <span class="rp-chip chip-match">Active</span>
+              } @else {
+                <button mat-stroked-button (click)="activateVersion(v.id)">Restore &amp; Activate</button>
+              }
+              <button
+                mat-icon-button
+                color="warn"
+                type="button"
+                [matTooltip]="versions().length <= 1 ? 'Cannot delete the only remaining version' : 'Delete version'"
+                [disabled]="versions().length <= 1 || deletingVersionId() === v.id"
+                (click)="deleteVersion(v)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Compact Upload Strip -->
+  <section
+    class="rp-card upload-zone compact-upload"
+    [class.dragging]="dragOver()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragOver.set(false)"
+    (drop)="onDrop($event)">
+    <div class="upload-inner compact-upload-inner">
+      <div class="upload-info compact-upload-info">
+        <mat-icon class="upload-icon-small">cloud_upload</mat-icon>
+        <div class="compact-upload-text">
+          <strong>Import Existing Resume (PDF / DOCX):</strong>
+          <span class="rp-muted">
+            Drop your file here or click upload to parse into structured sections.
+            @if (master()?.originalFileName) {
+              <span>(Source: <strong>{{ master()!.originalFileName }}</strong>)</span>
+            }
+          </span>
+        </div>
+      </div>
+      <div class="rp-actions-row compact-upload-actions">
+        <input #fileInput type="file" hidden accept=".pdf,.docx" (change)="onFileSelected($event)">
+        <button mat-flat-button color="primary" type="button" (click)="fileInput.click()" [disabled]="uploading()" class="compact-upload-btn">
+          <mat-icon>upload_file</mat-icon>
+          <span>{{ uploading() ? 'Extracting...' : 'Upload PDF / DOCX' }}</span>
+        </button>
+        @if (master()?.originalFileName) {
+          <button mat-icon-button color="warn" type="button" (click)="deleteUploadedSource()" matTooltip="Remove Source File" class="compact-remove-btn">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Structured Master Form -->
+  <form [formGroup]="form">
+    <mat-tab-group
+      animationDuration="150ms"
+      [selectedIndex]="selectedTabIndex()"
+      (selectedIndexChange)="selectedTabIndex.set($event)">
+      <mat-tab label="Personal & Summary">
+        <app-master-personal-tab />
+      </mat-tab>
+      <mat-tab [label]="'Technical Skills (' + masterForm.skillsArray.length + ')'">
+        <app-master-skills-tab />
+      </mat-tab>
+      <mat-tab [label]="'Work Experience (' + masterForm.experiencesArray.length + ')'">
+        <app-master-experience-tab />
+      </mat-tab>
+      <mat-tab [label]="'Projects (' + masterForm.projectsArray.length + ')'">
+        <app-master-projects-tab />
+      </mat-tab>
+      <mat-tab label="Education, Certs & Awards">
+        <app-master-education-tab />
+      </mat-tab>
+    </mat-tab-group>
+  </form>
+
+  <!-- Sticky Bottom Action Bar: Always visible on screen -->
+  <div class="sticky-footer-bar">
+    <div class="sticky-footer-left">
+      <span class="rp-chip chip-match" style="display:inline-flex;align-items:center;gap:4px;">
+        <mat-icon style="font-size:15px;width:15px;height:15px;">verified</mat-icon>
+        Active: v{{ master()?.currentVersionNumber || 1 }}
+      </span>
+      @if (master()?.versionLabel) {
+        <span class="rp-muted sticky-version-label">({{ master()!.versionLabel }})</span>
+      }
+    </div>
+    <div class="rp-actions-row">
+      <button mat-stroked-button type="button" (click)="showVersions.set(!showVersions())">
+        <mat-icon>history</mat-icon>
+        <span>Versions ({{ versions().length }})</span>
+      </button>
+      <button mat-stroked-button type="button" (click)="createNamedSnapshot()" [disabled]="saving() || !master()?.id">
+        <mat-icon>bookmark_add</mat-icon>
+        <span>Save Snapshot</span>
+      </button>
+      <button mat-flat-button color="primary" type="button" (click)="save()" [disabled]="saving()">
+        <mat-icon>save</mat-icon>
+        <span>{{ saving() ? 'Saving...' : 'Save Master Resume' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

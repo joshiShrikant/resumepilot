@@ -1,4 +1,6 @@
-import { TestBed } from '@angular/core/testing';
+import { Type } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,6 +10,10 @@ import { MockTestService } from '../core/services/mock-test.service';
 import { JobService } from '../core/services/job.service';
 import { ToastService } from '../core/services/toast.service';
 import { MockTestDetail } from '../core/models/api.models';
+import { MockTestSetupComponent } from './setup/mock-test-setup.component';
+import { MockTestHistoryComponent } from './history/mock-test-history.component';
+import { MockExamComponent } from './exam/mock-exam.component';
+import { MockTestResultsComponent } from './results/mock-test-results.component';
 
 describe('MockTestComponent', () => {
   let mockTestSpy: jasmine.SpyObj<MockTestService>;
@@ -172,44 +178,74 @@ describe('MockTestComponent', () => {
     }).compileComponents();
   });
 
-  it('adds custom skills, starts AI mock test, evaluates MCQ/coding answers, and shows final report', () => {
+  function setup() {
     const fixture = TestBed.createComponent(MockTestComponent);
-    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    return { fixture, comp: fixture.componentInstance };
+  }
+
+  function child<T>(fixture: ComponentFixture<MockTestComponent>, type: Type<T>): T | null {
+    return fixture.debugElement.query(By.directive(type))?.componentInstance ?? null;
+  }
+
+  it('starts a test from the setup form, runs the exam, and shows results', () => {
+    const { fixture, comp } = setup();
+    expect(child(fixture, MockTestSetupComponent)).not.toBeNull();
+    expect(child(fixture, MockTestHistoryComponent)).not.toBeNull();
+
+    comp.setupForm.customSkillInput = 'Kafka, Rust';
+    comp.setupForm.addCustomSkill();
+    comp.setupForm.selectQuestionCount(30, 3);
+    comp.startMockTest();
     fixture.detectChanges();
 
-    comp.customSkillInput = 'Kafka, Rust';
-    comp.addCustomSkill();
-    expect(comp.isSkillSelected('Kafka')).toBeTrue();
-    expect(comp.isSkillSelected('Rust')).toBeTrue();
+    expect(mockTestSpy.generate).toHaveBeenCalledWith(
+      jasmine.objectContaining({ totalQuestions: 30, codingQuestionsCount: 3, skills: jasmine.arrayContaining(['Kafka', 'Rust']) })
+    );
+    const exam = child(fixture, MockExamComponent)!;
+    expect(exam).not.toBeNull();
+    expect(exam.formattedRemainingTime()).toBe('14:50');
 
-    comp.selectQuestionCount(30, 3);
-    expect(comp.selectedQuestionCount).toBe(30);
-    expect(comp.minutesForCount(30)).toBe(45);
-
-    comp.startMockTest();
-    expect(mockTestSpy.generate).toHaveBeenCalled();
-    expect(comp.activeTest()?.test.id).toBe(41);
-    expect(comp.formattedRemainingTime()).toContain(':');
-
-    // Answer MCQ and confirm instant correctness flag
-    const qMcq = comp.activeTest()!.questions[0];
-    comp.chooseMcqOption(qMcq, 0);
+    exam.chooseMcqOption(exam.activeTest().questions[0], 0);
     expect(mockTestSpy.submitMcqAnswer).toHaveBeenCalledWith(41, 101, 0);
-    expect(comp.activeTest()!.questions[0].isCorrect).toBeTrue();
+    expect(exam.activeTest().questions[0].isCorrect).toBeTrue();
 
-    // Check coding solution with AI
-    const qCode = comp.activeTest()!.questions[1];
-    comp.setCodeBuffer(102, 'SELECT customer_id FROM orders LIMIT 5;');
-    comp.checkCodeWithAi(qCode);
+    exam.setCodeBuffer(102, 'SELECT customer_id FROM orders LIMIT 5;');
+    exam.checkCodeWithAi(exam.activeTest().questions[1]);
     expect(mockTestSpy.submitCodingAnswer).toHaveBeenCalledWith(41, 102, 'SELECT customer_id FROM orders LIMIT 5;', true);
-    expect(comp.activeTest()!.questions[1].codingScore).toBe(90);
+    expect(exam.activeTest().questions[1].codingScore).toBe(90);
 
-    // Finalize test
-    comp.finalizeSubmit(false);
-    expect(mockTestSpy.submitTest).toHaveBeenCalled();
+    exam.finalizeSubmit(false);
+    fixture.detectChanges();
+    expect(mockTestSpy.submitTest).toHaveBeenCalledWith(41, {}, { 102: 'SELECT customer_id FROM orders LIMIT 5;' });
     expect(comp.activeTest()?.test.status).toBe('COMPLETED');
-    expect(comp.activeTest()?.improvementReport?.overallVerdict).toBe('Excellent score!');
+    expect(child(fixture, MockExamComponent)).toBeNull();
 
-    comp.ngOnDestroy();
+    const results = child(fixture, MockTestResultsComponent)!;
+    expect(results).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Excellent score!');
+
+    results.exitToSetup();
+    fixture.detectChanges();
+    expect(comp.activeTest()).toBeNull();
+    expect(child(fixture, MockTestSetupComponent)).not.toBeNull();
+  });
+
+  it('rejects an empty setup without calling the API', () => {
+    const { comp } = setup();
+    comp.setupForm.jobPositionInput = '  ';
+    comp.setupForm.selectedSkills.set([]);
+    comp.startMockTest();
+    expect(mockTestSpy.generate).not.toHaveBeenCalled();
+    expect(toastSpy.error).toHaveBeenCalledWith('Please enter a Job Position or select at least one skill.');
+  });
+
+  it('practising weak topics returns to setup with those skills selected', () => {
+    const { comp } = setup();
+    comp.activeTest.set(sampleTestInProgress);
+    comp.practiceWeakTopics(['Kafka', 'Java']);
+    expect(comp.activeTest()).toBeNull();
+    expect(comp.setupForm.selectedSkills()).toEqual(['Kafka', 'Java']);
+    expect(comp.setupForm.presetSkills()).toContain('Kafka');
   });
 });

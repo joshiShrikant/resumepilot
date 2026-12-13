@@ -1,0 +1,86 @@
+<section class="rp-card" style="margin-top:14px;">
+  <div class="section-head">
+    <div>
+      <h2>Reusable Candidate Application Defaults</h2>
+      <p class="rp-muted" style="margin:2px 0 0;font-size:0.85rem;">
+        Saved once here so Co-Pilot fills sponsorship, notice period, salary expectations, and location truthfully without guessing.
+      </p>
+    </div>
+    <button mat-flat-button color="primary" type="button" (click)="save.emit()" [disabled]="saving()">
+      <mat-icon>save</mat-icon>
+      <span>{{ saving() ? 'Saving...' : 'Save Defaults' }}</span>
+    </button>
+  </div>
+
+  <div class="rp-grid-3 compact-grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Work Authorization</mat-label>
+      <input matInput [(ngModel)]="profile.workAuthorization" placeholder="e.g. Authorized in EU / US Citizen">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Notice Period / Availability</mat-label>
+      <input matInput [(ngModel)]="profile.noticePeriod" placeholder="e.g. Immediate / 1 month / 2 weeks">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Salary Expectation</mat-label>
+      <input matInput [(ngModel)]="profile.salaryExpectation" placeholder="e.g. 95,000 EUR / Negotiable">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Years of Experience</mat-label>
+      <input matInput [(ngModel)]="profile.yearsExperience" placeholder="e.g. 6+">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Current Company</mat-label>
+      <input matInput [(ngModel)]="profile.currentCompany">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Current Job Title</mat-label>
+      <input matInput [(ngModel)]="profile.currentTitle">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>City</mat-label>
+      <input matInput [(ngModel)]="profile.city">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Country</mat-label>
+      <input matInput [(ngModel)]="profile.country">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Remote Preference</mat-label>
+      <input matInput [(ngModel)]="profile.remotePreference" placeholder="Remote / Hybrid / On-site">
+    </mat-form-field>
+  </div>
+
+  <div class="toggles-bar" style="margin:6px 0 14px;">
+    <mat-slide-toggle [(ngModel)]="profile.requiresSponsorship">Requires Visa Sponsorship</mat-slide-toggle>
+    <mat-slide-toggle [(ngModel)]="profile.willingToRelocate">Willing to Relocate</mat-slide-toggle>
+  </div>
+
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Default Note to Hiring Manager (Additional Information field fallback)</mat-label>
+    <textarea matInput rows="2" [(ngModel)]="profile.defaultCoverNote"></textarea>
+  </mat-form-field>
+
+  <div class="section-head" style="margin-top:12px;">
+    <h3 style="margin:0;">Saved Custom Question Answers</h3>
+    <button mat-stroked-button type="button" (click)="addProfileQaPair()">
+      <mat-icon>add</mat-icon> Add Q&amp;A Rule
+    </button>
+  </div>
+
+  @for (pair of profile.customQaPairs; track $index; let i = $index) {
+    <div class="qa-pair-row">
+      <mat-form-field appearance="outline" style="flex:1;">
+        <mat-label>Question Keyword / Text</mat-label>
+        <input matInput [(ngModel)]="pair.question" placeholder="e.g. German proficiency level">
+      </mat-form-field>
+      <mat-form-field appearance="outline" style="flex:1;">
+        <mat-label>Prepared Answer</mat-label>
+        <input matInput [(ngModel)]="pair.answer" placeholder="e.g. B1 Intermediate, actively studying B2">
+      </mat-form-field>
+      <button mat-icon-button color="warn" type="button" (click)="profile.customQaPairs.splice(i, 1)">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  }
+</section>

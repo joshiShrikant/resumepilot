@@ -1,0 +1,159 @@
+<section class="rp-card editor-block">
+  <div class="block-head">
+    <div class="rp-actions-row" style="flex:1;">
+      <input
+        class="section-title-input"
+        [(ngModel)]="sec.sectionTitle"
+        (ngModelChange)="recordMutation()"
+        aria-label="Section Title">
+      <span class="rp-chip">{{ sec.sectionType }}</span>
+    </div>
+    <div class="rp-actions-row">
+      <mat-checkbox [(ngModel)]="sec.visible" (change)="recordMutation()">Visible</mat-checkbox>
+      <button mat-icon-button (click)="move.emit(-1)" [disabled]="isFirst()" matTooltip="Move Section Up">
+        <mat-icon>arrow_upward</mat-icon>
+      </button>
+      <button mat-icon-button (click)="move.emit(1)" [disabled]="isLast()" matTooltip="Move Section Down">
+        <mat-icon>arrow_downward</mat-icon>
+      </button>
+      <button mat-icon-button color="warn" (click)="remove.emit()" matTooltip="Remove Section">
+        <mat-icon>delete_outline</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- SKILLS SECTION -->
+  @if (sec.sectionType === 'SKILLS') {
+    @for (grp of asGroups(sec.content); track $index; let gIdx = $index) {
+      <div class="nested-item">
+        <div class="rp-actions-row" style="margin-bottom:6px;">
+          <input
+            class="sub-input"
+            [ngModel]="grp['category']"
+            (ngModelChange)="grp['category'] = $event; recordMutation()"
+            placeholder="Category (e.g. BACKEND)">
+          <button mat-icon-button color="warn" (click)="removeSkillGroup(sec, gIdx)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Skills (comma-separated verified skills)</mat-label>
+          <input
+            matInput
+            [ngModel]="asComma(grp['skills'])"
+            (ngModelChange)="setComma(grp, 'skills', $event)">
+        </mat-form-field>
+      </div>
+    }
+    <div class="rp-actions-row" style="margin-top:8px;">
+      <button mat-stroked-button type="button" (click)="addSkillGroup(sec)">
+        <mat-icon>add</mat-icon> Add Skill Category
+      </button>
+      <button mat-stroked-button color="primary" type="button" (click)="pullSkills.emit()">
+        <mat-icon>sync</mat-icon> Pull All Skills from Master &amp; JD
+      </button>
+    </div>
+  }
+
+  <!-- EXPERIENCE SECTION -->
+  @if (sec.sectionType === 'EXPERIENCE') {
+    @for (exp of asItems(sec.content); track $index; let eIdx = $index) {
+      <app-experience-item-editor
+        [item]="exp"
+        [isFirst]="eIdx === 0"
+        [isLast]="eIdx === asItems(sec.content).length - 1"
+        [aiBusy]="aiBusy()"
+        [actions]="itemActions()"
+        (changed)="recordMutation()"
+        (move)="moveArrayItem(sec, eIdx, $event)"
+        (remove)="removeArrayItem(sec, eIdx)"
+        (aiAction)="aiAction.emit({ itemType: 'EXPERIENCE', itemIndex: eIdx, actionType: $event })" />
+    }
+    <div class="rp-actions-row" style="margin-top:8px;">
+      <button mat-stroked-button type="button" (click)="addExperienceItem(sec)">
+        <mat-icon>add</mat-icon> Add Experience Role
+      </button>
+      <button mat-stroked-button color="primary" type="button" (click)="importExperiences.emit()">
+        <mat-icon>cloud_download</mat-icon> Import All from Master Resume
+      </button>
+    </div>
+  }
+
+  <!-- PROJECTS SECTION -->
+  @if (sec.sectionType === 'PROJECTS') {
+    @for (proj of asItems(sec.content); track $index; let pIdx = $index) {
+      <app-project-item-editor
+        [item]="proj"
+        [aiBusy]="aiBusy()"
+        [actions]="itemActions()"
+        (changed)="recordMutation()"
+        (remove)="removeArrayItem(sec, pIdx)"
+        (aiAction)="aiAction.emit({ itemType: 'PROJECTS', itemIndex: pIdx, actionType: $event })" />
+    }
+    <button mat-stroked-button type="button" (click)="addProjectItem(sec)">
+      <mat-icon>add</mat-icon> Add Project
+    </button>
+  }
+
+  <!-- EDUCATION SECTION -->
+  @if (sec.sectionType === 'EDUCATION') {
+    @for (ed of asItems(sec.content); track $index; let edIdx = $index) {
+      <div class="nested-item">
+        <div class="rp-grid-3">
+          <mat-form-field appearance="outline">
+            <mat-label>Degree</mat-label>
+            <input matInput [ngModel]="ed['degree']" (ngModelChange)="ed['degree'] = $event; recordMutation()">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Field</mat-label>
+            <input matInput [ngModel]="ed['fieldOfStudy']" (ngModelChange)="ed['fieldOfStudy'] = $event; recordMutation()">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Institution</mat-label>
+            <input matInput [ngModel]="ed['institution']" (ngModelChange)="ed['institution'] = $event; recordMutation()">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Start Date</mat-label>
+            <input matInput [ngModel]="ed['startDate']" (ngModelChange)="ed['startDate'] = $event; recordMutation()">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>End Date</mat-label>
+            <input matInput [ngModel]="ed['endDate']" (ngModelChange)="ed['endDate'] = $event; recordMutation()">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>GPA / Honors</mat-label>
+            <input matInput [ngModel]="ed['gpa']" (ngModelChange)="ed['gpa'] = $event; recordMutation()">
+          </mat-form-field>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- CERTIFICATIONS SECTION -->
+  @if (sec.sectionType === 'CERTIFICATIONS') {
+    @for (cert of asItems(sec.content); track $index; let cIdx = $index) {
+      <div class="nested-item rp-grid-3">
+        <mat-form-field appearance="outline">
+          <mat-label>Certification</mat-label>
+          <input matInput [ngModel]="cert['name']" (ngModelChange)="cert['name'] = $event; recordMutation()">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Organization</mat-label>
+          <input matInput [ngModel]="cert['issuingOrganization']" (ngModelChange)="cert['issuingOrganization'] = $event; recordMutation()">
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Issue Date</mat-label>
+          <input matInput [ngModel]="cert['issueDate']" (ngModelChange)="cert['issueDate'] = $event; recordMutation()">
+        </mat-form-field>
+      </div>
+    }
+  }
+
+  <!-- AWARDS / OTHER / CUSTOM TEXT SECTION -->
+  @if (sec.sectionType !== 'SKILLS' && sec.sectionType !== 'EXPERIENCE' && sec.sectionType !== 'PROJECTS' && sec.sectionType !== 'EDUCATION' && sec.sectionType !== 'CERTIFICATIONS') {
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Items (one per line)</mat-label>
+      <textarea matInput rows="4" [ngModel]="asLines(sec.content['items'])" (ngModelChange)="setLines(sec.content, 'items', $event)"></textarea>
+    </mat-form-field>
+  }
+</section>

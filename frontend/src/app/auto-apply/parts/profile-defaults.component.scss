@@ -1,0 +1,26 @@
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+}
+.compact-grid {
+  gap: 10px;
+}
+.toggles-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+.qa-pair-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}

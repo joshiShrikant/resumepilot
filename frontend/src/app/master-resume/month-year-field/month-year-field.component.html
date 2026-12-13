@@ -1,0 +1,27 @@
+<mat-form-field appearance="outline">
+  <mat-label>{{ label() }}</mat-label>
+  <input
+    matInput
+    [formControl]="control()"
+    placeholder="Select month &amp; year"
+    readonly
+    (click)="!disabled() && picker.open()"
+    [style.cursor]="disabled() ? 'default' : 'pointer'">
+  <input
+    [matDatepicker]="picker"
+    [value]="parseMonthYear(control().value)"
+    class="sr-only-date-input"
+    tabindex="-1"
+    aria-hidden="true">
+  <mat-datepicker-toggle matIconSuffix [for]="picker" [disabled]="disabled()"></mat-datepicker-toggle>
+  <mat-datepicker
+    #picker
+    startView="multi-year"
+    [disabled]="disabled()"
+    [startAt]="parseMonthYear(control().value)"
+    (monthSelected)="onMonthSelected($event, picker)">
+  </mat-datepicker>
+  @if (control().hasError('required')) {
+    <mat-error>{{ requiredMessage() }}</mat-error>
+  }
+</mat-form-field>

@@ -1,0 +1,178 @@
+<section class="rp-card review-card">
+  @if (!app()) {
+    <div class="onboarding-box">
+      <mat-icon class="hero-icon">rocket_launch</mat-icon>
+      <h2>Ready to Launch Auto-Apply Co-Pilot</h2>
+      <p class="rp-muted">
+        Inspect a job URL on the left (or open any saved job from <strong>Job Applications</strong>) and click <strong>Prepare Auto-Apply Packet</strong>.
+      </p>
+      <ol class="steps-list">
+        <li><strong>Auto-Scrape &amp; Detect ATS:</strong> Extracts JD &amp; apply URL from Greenhouse, Lever, Ashby, SmartRecruiters, Workday, or custom pages.</li>
+        <li><strong>Auto-Tailor Packet:</strong> Generates truthful tailored Resume PDF + Cover Letter PDF from your Master Resume.</li>
+        <li><strong>Fill in Your Real Browser:</strong> Click <strong>Open Apply Form</strong>, run the Chrome Co-Pilot extension to auto-fill &amp; attach PDFs, solve any CAPTCHA/OTP, and click <strong>Submit</strong>.</li>
+      </ol>
+    </div>
+  } @else {
+    @let active = app()!;
+    <div class="section-head">
+      <div>
+        <h2 style="margin:0;">{{ active.companyName }} — {{ active.jobTitle }}</h2>
+        <div class="rp-muted" style="font-size:0.8rem;margin-top:2px;">
+          ATS: <strong>{{ active.atsPlatform }}</strong> &middot;
+          Status: <strong>{{ active.status }}</strong>
+          @if (active.fieldsDetectedCount > 0) {
+            &middot; Filled {{ active.fieldsFilledCount }}/{{ active.fieldsDetectedCount }} fields
+          }
+        </div>
+      </div>
+      @if (active.estimatedAtsScore != null) {
+        <app-ats-score-badge [score]="active.estimatedAtsScore!"></app-ats-score-badge>
+      }
+    </div>
+
+    <!-- Action Launch Strip -->
+    <div class="launch-strip">
+      <button mat-flat-button color="primary" type="button" (click)="openForm.emit()">
+        <mat-icon>open_in_new</mat-icon>
+        <span>Open Apply Form &amp; Launch Co-Pilot</span>
+      </button>
+      <button
+        mat-flat-button
+        style="background:#16a34a;color:#fff;"
+        type="button"
+        (click)="setStatus.emit('APPLIED')">
+        <mat-icon>check_circle</mat-icon>
+        <span>Mark Applied</span>
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="setStatus.emit('NEEDS_MANUAL_ACTION')">
+        <mat-icon>flag</mat-icon>
+        <span>Needs Action</span>
+      </button>
+    </div>
+
+    <!-- Prepared Documents -->
+    @if (active.fillPayload?.documents; as docs) {
+      <div class="sub-panel">
+        <h3>Tailored Documents Ready for Upload</h3>
+        <div class="doc-row">
+          <div>
+            <strong>Resume:</strong> {{ docs.resumeFilename || 'Tailored Resume' }}
+          </div>
+          <div class="rp-actions-row">
+            @if (docs.resumeId) {
+              <a mat-button [routerLink]="['/editor', docs.resumeId]">Edit CV</a>
+              <button mat-stroked-button type="button" (click)="downloadResume.emit({ id: docs.resumeId!, format: 'pdf' })">
+                <mat-icon>picture_as_pdf</mat-icon> PDF
+              </button>
+              <button mat-stroked-button type="button" (click)="downloadResume.emit({ id: docs.resumeId!, format: 'docx' })">
+                <mat-icon>description</mat-icon> DOCX
+              </button>
+            }
+          </div>
+        </div>
+        @if (docs.coverLetterId) {
+          <div class="doc-row">
+            <div>
+              <strong>Cover Letter:</strong> {{ docs.coverLetterFilename || 'Cover Letter' }}
+            </div>
+            <div class="rp-actions-row">
+              <a mat-button [routerLink]="['/cover-letters', docs.coverLetterId]">Edit Letter</a>
+              <button mat-stroked-button type="button" (click)="downloadCover.emit({ id: docs.coverLetterId!, format: 'pdf' })">
+                <mat-icon>picture_as_pdf</mat-icon> PDF
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- 1-Click Copy Quick Fill Matrix -->
+    @if (active.fillPayload?.candidate; as cand) {
+      <div class="sub-panel">
+        <div class="section-head" style="margin-bottom:6px;">
+          <h3 style="margin:0;">Quick-Fill Candidate Fields (1-Click Copy Fallback)</h3>
+        </div>
+        <div class="copy-grid">
+          @for (entry of quickCopyEntries(cand); track entry.label) {
+            @if (entry.value) {
+              <div class="copy-chip" (click)="copyText(entry.label, entry.value)" matTooltip="Click to copy">
+                <span class="copy-lbl">{{ entry.label }}:</span>
+                <span class="copy-val">{{ entry.value }}</span>
+                <mat-icon>content_copy</mat-icon>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    <!-- AI Screening Questions Drafter -->
+    <div class="sub-panel">
+      <h3>AI Screening Questions Assistant</h3>
+      <div class="url-row" style="margin-bottom:8px;">
+        <mat-form-field appearance="outline" style="flex:1;">
+          <mat-label>Paste an employer application question to draft an answer</mat-label>
+          <input
+            matInput
+            [(ngModel)]="newQuestion"
+            placeholder="e.g. Describe a distributed backend system you architected..."
+            (keyup.enter)="draftQuestion.emit()">
+        </mat-form-field>
+        <button
+          mat-stroked-button
+          color="primary"
+          type="button"
+          (click)="draftQuestion.emit()"
+          [disabled]="answering() || !newQuestion().trim()"
+          style="height:52px;">
+          <mat-icon>psychology</mat-icon>
+          <span>{{ answering() ? 'Drafting...' : 'Draft AI Answer' }}</span>
+        </button>
+      </div>
+
+      @if (answers().length > 0) {
+        <div class="qa-list">
+          @for (qa of answers(); track qa.question; let i = $index) {
+            <div class="qa-item">
+              <div class="qa-head">
+                <strong>{{ qa.question }}</strong>
+                <div class="rp-actions-row">
+                  <span
+                    class="rp-chip"
+                    [class.chip-match]="qa.confidence === 'HIGH'"
+                    [class.chip-partial]="qa.confidence !== 'HIGH'">
+                    {{ qa.confidence }} &middot; {{ qa.sourceBasis }}
+                  </span>
+                  <button mat-icon-button type="button" (click)="copyText('Answer', qa.answer)" matTooltip="Copy answer">
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                </div>
+              </div>
+              <textarea
+                class="qa-textarea"
+                rows="2"
+                [(ngModel)]="qa.answer"></textarea>
+            </div>
+          }
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+          <button mat-stroked-button color="primary" type="button" (click)="saveQa.emit()" [disabled]="answering()">
+            <mat-icon>save</mat-icon> Save Reviewed Answers
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Application Notes -->
+    <div class="notes-bar">
+      <mat-form-field appearance="outline" style="flex:1;">
+        <mat-label>Co-Pilot Review / Submission Notes</mat-label>
+        <input matInput [(ngModel)]="notes" placeholder="e.g. Solved Workday login + uploaded CV manually">
+      </mat-form-field>
+      <button mat-stroked-button type="button" (click)="saveNotes.emit()" style="height:52px;">Save Note</button>
+    </div>
+  }
+</section>

@@ -1,0 +1,62 @@
+<div class="tab-card">
+  <div class="section-bar" style="margin-bottom:12px;">
+    <p class="rp-muted" style="margin:0;">Preserve exact company names, job titles, and employment dates.</p>
+    <button mat-flat-button color="primary" type="button" (click)="addExperience()">
+      <mat-icon>add</mat-icon>
+      <span>Add Experience</span>
+    </button>
+  </div>
+
+  <div formArrayName="experiences" class="array-stack">
+    @for (exp of experiencesArray.controls; track exp; let i = $index) {
+      <div [formGroupName]="i" class="rp-card entry-card">
+        <div class="section-bar">
+          <strong>Role #{{ i + 1 }}: {{ exp.get('jobTitle')?.value || 'New Role' }}</strong>
+          <button mat-icon-button color="warn" type="button" (click)="removeExperience(i)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+        <div class="rp-grid-3">
+          <mat-form-field appearance="outline">
+            <mat-label>Company Name</mat-label>
+            <input matInput formControlName="companyName">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Job Title</mat-label>
+            <input matInput formControlName="jobTitle">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Location</mat-label>
+            <input matInput formControlName="location">
+          </mat-form-field>
+          <app-month-year-field
+            [control]="exp.get('startDate')"
+            label="Start Month &amp; Year"
+            requiredMessage="Start month &amp; year is required" />
+          <app-month-year-field
+            [control]="exp.get('endDate')"
+            label="End Month &amp; Year"
+            requiredMessage="End month &amp; year is required"
+            [disabled]="!!exp.get('current')?.value" />
+          <div style="display:flex;align-items:center;padding-bottom:16px;">
+            <mat-checkbox formControlName="current">Currently working here</mat-checkbox>
+          </div>
+        </div>
+        <div class="rp-grid-2">
+          <mat-form-field appearance="outline">
+            <mat-label>Responsibilities (one bullet per line)</mat-label>
+            <textarea matInput rows="4" formControlName="responsibilitiesText"></textarea>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Achievements &amp; Impact (one bullet per line)</mat-label>
+            <textarea matInput rows="4" formControlName="achievementsText"></textarea>
+          </mat-form-field>
+        </div>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Technologies Used (comma-separated)</mat-label>
+          <input matInput formControlName="technologiesText" placeholder="Java, Spring Boot, Angular, MySQL">
+        </mat-form-field>
+      </div>
+    }
+  </div>
+</div>

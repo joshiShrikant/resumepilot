@@ -1,0 +1,65 @@
+<div class="tab-card">
+  <div class="section-bar" style="margin-bottom:12px;">
+    <p class="rp-muted" style="margin:0;">Add technical, open-source, or enterprise project highlights.</p>
+    <button mat-flat-button color="primary" type="button" (click)="addProject()">
+      <mat-icon>add</mat-icon>
+      <span>Add Project</span>
+    </button>
+  </div>
+  <div formArrayName="projects" class="array-stack">
+    @for (proj of projectsArray.controls; track proj; let i = $index) {
+      <div [formGroupName]="i" class="rp-card entry-card">
+        <div class="section-bar">
+          <strong>Project #{{ i + 1 }}: {{ proj.get('projectName')?.value || 'New Project' }}</strong>
+          <button mat-icon-button color="warn" type="button" (click)="removeProject(i)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+        <div class="rp-grid-3">
+          <mat-form-field appearance="outline">
+            <mat-label>Project Name</mat-label>
+            <input matInput formControlName="projectName">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Role</mat-label>
+            <input matInput formControlName="role">
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Project URL</mat-label>
+            <input matInput formControlName="projectUrl">
+          </mat-form-field>
+          <app-month-year-field
+            [control]="proj.get('startDate')"
+            label="Start Month &amp; Year"
+            requiredMessage="Start month &amp; year is required" />
+          <app-month-year-field
+            [control]="proj.get('endDate')"
+            label="End Month &amp; Year"
+            requiredMessage="End month &amp; year is required"
+            [disabled]="!!proj.get('current')?.value" />
+          <div style="display:flex;align-items:center;padding-bottom:16px;">
+            <mat-checkbox formControlName="current">Ongoing project</mat-checkbox>
+          </div>
+        </div>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea matInput rows="2" formControlName="description"></textarea>
+        </mat-form-field>
+        <div class="rp-grid-2">
+          <mat-form-field appearance="outline">
+            <mat-label>Responsibilities (one per line)</mat-label>
+            <textarea matInput rows="3" formControlName="responsibilitiesText"></textarea>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Achievements (one per line)</mat-label>
+            <textarea matInput rows="3" formControlName="achievementsText"></textarea>
+          </mat-form-field>
+        </div>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Technologies (comma-separated)</mat-label>
+          <input matInput formControlName="technologiesText">
+        </mat-form-field>
+      </div>
+    }
+  </div>
+</div>

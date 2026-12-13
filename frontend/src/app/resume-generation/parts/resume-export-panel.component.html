@@ -1,0 +1,34 @@
+<div class="export-hero">
+  <h2>Ready to Export: {{ resume().title }}</h2>
+  <p class="rp-muted">
+    Downloads cleanly formatted Word DOCX and selectable PDF documents named
+    <code>{{ fileName() }}</code>.
+  </p>
+  <div class="rp-actions-row" style="justify-content:center;margin:20px 0;">
+    <button mat-stroked-button color="primary" (click)="export.emit('docx')" [disabled]="busy()" style="height:46px;padding:0 22px;">
+      <mat-icon>description</mat-icon> Download Editable DOCX
+    </button>
+    <button mat-flat-button color="primary" (click)="export.emit('pdf')" [disabled]="busy()" style="height:46px;padding:0 22px;">
+      <mat-icon>picture_as_pdf</mat-icon> Download Formatted PDF
+    </button>
+    <a
+      mat-stroked-button
+      [routerLink]="['/cover-letters']"
+      [queryParams]="{ jobId: resume().jobDescriptionId, resumeId: resume().id, lang: resume().languageCode || 'en' }"
+      style="height:46px;padding:0 22px;display:inline-flex;align-items:center;">
+      <mat-icon>mail_outline</mat-icon> Generate Tailored Cover Letter
+    </a>
+  </div>
+</div>
+
+@if (exports().length > 0) {
+  <section class="rp-card" style="max-width:680px;margin:0 auto;">
+    <h3>Export Log for This Resume</h3>
+    @for (ex of exports(); track ex.id) {
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;">
+        <span>{{ ex.fileName }}</span>
+        <span class="rp-chip">{{ ex.exportFormat }}</span>
+      </div>
+    }
+  </section>
+}

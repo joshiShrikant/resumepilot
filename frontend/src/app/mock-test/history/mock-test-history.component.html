@@ -1,0 +1,60 @@
+<section class="rp-card history-card">
+  <div class="card-head">
+    <h2>Mock Test History ({{ total() }})</h2>
+    <mat-form-field appearance="outline" style="width:160px;">
+      <mat-label>Filter</mat-label>
+      <mat-select [value]="statusFilter()" (selectionChange)="statusFilterChange.emit($event.value)">
+        <mat-option value="">All</mat-option>
+        <mat-option value="COMPLETED">Completed</mat-option>
+        <mat-option value="IN_PROGRESS">In Progress</mat-option>
+        <mat-option value="EXPIRED">Expired</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (items().length === 0) {
+    <app-empty-state
+      icon="quiz"
+      title="No mock tests taken yet"
+      description="Select your skills, difficulty, and question count (10–50) on the left to start your first timed AI assessment.">
+    </app-empty-state>
+  } @else {
+    <div class="history-list">
+      @for (item of items(); track item.id) {
+        <article class="history-row">
+          <div class="history-info">
+            <div class="history-title">
+              <strong>{{ item.jobPosition }}</strong>
+              <span
+                class="rp-chip"
+                [class.chip-match]="item.status === 'COMPLETED' && item.scorePercentage >= 70"
+                [class.chip-partial]="item.status === 'IN_PROGRESS' || (item.status !== 'IN_PROGRESS' && item.scorePercentage < 70)">
+                {{ item.status === 'IN_PROGRESS' ? 'In Progress' : (item.scorePercentage + '%') }}
+              </span>
+            </div>
+            <div class="rp-muted" style="font-size:0.8rem;margin-top:3px;">
+              {{ item.difficulty }} &middot; {{ item.totalQuestions }}Q ({{ item.codingQuestionsCount }} Coding) &middot;
+              {{ item.skills.slice(0, 4).join(', ') }}{{ item.skills.length > 4 ? '...' : '' }}
+            </div>
+          </div>
+          <div class="rp-actions-row">
+            <button mat-stroked-button type="button" (click)="open.emit(item.id)">
+              <mat-icon>{{ item.status === 'IN_PROGRESS' ? 'play_arrow' : 'analytics' }}</mat-icon>
+              <span>{{ item.status === 'IN_PROGRESS' ? 'Resume' : 'Review' }}</span>
+            </button>
+            <button mat-icon-button color="warn" type="button" (click)="remove.emit(item)" matTooltip="Delete test">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
+    <mat-paginator
+      [length]="total()"
+      [pageSize]="pageSize()"
+      [pageIndex]="pageIndex()"
+      (page)="page.emit($event)">
+    </mat-paginator>
+  }
+</section>

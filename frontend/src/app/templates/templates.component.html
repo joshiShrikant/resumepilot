@@ -1,0 +1,95 @@
+<div class="rp-page">
+  <div class="rp-page-header">
+    <div>
+      <h1>Professional ATS Resume Templates</h1>
+      <p>Switch seamlessly between ATS-safe visual layouts or add your own custom template design.</p>
+    </div>
+    <div class="rp-actions-row">
+      <button mat-flat-button color="primary" type="button" (click)="openCreateTemplateDialog()">
+        <mat-icon>add</mat-icon>
+        <span>Add Resume Template</span>
+      </button>
+      <button mat-stroked-button type="button" (click)="showCreator.set(!showCreator())">
+        <mat-icon>{{ showCreator() ? 'close' : 'tune' }}</mat-icon>
+        <span>{{ showCreator() ? 'Close Builder' : 'Inline Customizer' }}</span>
+      </button>
+      <a mat-flat-button color="primary" routerLink="/generate">
+        <mat-icon>auto_awesome</mat-icon> Create Tailored Resume
+      </a>
+    </div>
+  </div>
+
+  @if (showCreator()) {
+    <app-template-creator (created)="onCreated($event)" (cancel)="showCreator.set(false)" />
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  } @else {
+    <div class="templates-split-container">
+      <!-- Left Column: All Templates -->
+      <div class="templates-sidebar">
+        <div class="sidebar-header">
+          <h3>Templates ({{ templates().length }})</h3>
+          <span class="rp-muted" style="font-size:0.8rem;">Click to preview live</span>
+        </div>
+        <div class="templates-stack">
+          @for (tpl of templates(); track tpl.id) {
+            <div
+              class="rp-card tpl-card"
+              [class.selected]="selected()?.id === tpl.id"
+              (click)="selected.set(tpl)">
+              <div class="tpl-head">
+                <strong>{{ tpl.name }}</strong>
+                @if (tpl.atsFriendly) {
+                  <span class="rp-chip chip-match">ATS Safe</span>
+                }
+              </div>
+              <p class="rp-muted tpl-card-desc">{{ tpl.description }}</p>
+              <div class="tpl-footer-row">
+                <span class="rp-chip chip-accent">{{ tpl.category }}</span>
+                <div class="tpl-badges">
+                  <span class="color-dot" [style.background]="accentColorOf(tpl)" [matTooltip]="'Accent: ' + accentColorOf(tpl)"></span>
+                  <span class="font-tag">{{ fontFamilyOf(tpl) }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Right Column: Live Resume Preview -->
+      <div class="templates-preview-area">
+        @if (selected()) {
+          <div class="rp-card preview-card">
+            <div class="preview-header">
+              <div>
+                <h2 style="margin:0;font-size:1.05rem;">Live Preview: {{ selected()!.name }}</h2>
+                <span class="rp-muted" style="font-size:0.82rem;">
+                  {{ selected()!.category }} &middot; Font: {{ fontFamilyOf(selected()) }} &middot; Align: {{ headerAlignmentOf(selected()) }}
+                </span>
+              </div>
+              <a mat-flat-button color="primary" routerLink="/generate" style="height:34px;line-height:34px;font-size:0.82rem;">
+                <mat-icon style="font-size:16px;width:16px;height:16px;margin-right:4px;">auto_awesome</mat-icon>
+                <span>Use Template</span>
+              </a>
+            </div>
+            <div class="preview-scrollable-body">
+              <app-resume-preview
+                [contact]="sample.contact"
+                [professionalSummary]="sample.summary"
+                [sections]="sample.sections"
+                [template]="selected()">
+              </app-resume-preview>
+            </div>
+          </div>
+        } @else {
+          <div class="rp-card preview-card empty-preview-box">
+            <mat-icon style="font-size:48px;width:48px;height:48px;color:#94a3b8;">visibility</mat-icon>
+            <p class="rp-muted">Select a template on the left to preview.</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

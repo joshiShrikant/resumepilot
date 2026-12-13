@@ -1,0 +1,180 @@
+<div class="rp-page-header header-compact">
+  <div>
+    <h1>Mock Test Results: {{ activeTest().test.jobPosition }}</h1>
+    <p>
+      {{ activeTest().test.difficulty }} &middot;
+      {{ activeTest().test.totalQuestions }} Questions ({{ activeTest().test.codingQuestionsCount }} Coding) &middot;
+      Status: {{ activeTest().test.status }} &middot;
+      Time Taken: {{ formatSeconds(activeTest().test.timeSpentSeconds) }}
+    </p>
+  </div>
+  <div class="rp-actions-row">
+    @if (activeTest().improvementReport?.weakTopics?.length) {
+      <button mat-stroked-button color="primary" type="button" (click)="practiceWeakTopics()">
+        <mat-icon>fitness_center</mat-icon> Retake on Weak Skills
+      </button>
+    }
+    <button mat-flat-button color="primary" type="button" (click)="exitToSetup()">
+      <mat-icon>add</mat-icon> New Mock Test
+    </button>
+  </div>
+</div>
+
+<!-- Result Score Summary Grid -->
+<div class="stats-strip">
+  <div class="stat-pill" [class.pill-best]="activeTest().test.scorePercentage >= 70" [class.pill-warn]="activeTest().test.scorePercentage < 70">
+    <span class="stat-num">{{ activeTest().test.scorePercentage }}%</span>
+    <span class="stat-lbl">Final Score</span>
+  </div>
+  <div class="stat-pill pill-best">
+    <span class="stat-num">{{ activeTest().test.correctCount }}</span>
+    <span class="stat-lbl">Correct Answers</span>
+  </div>
+  <div class="stat-pill pill-bad">
+    <span class="stat-num">{{ activeTest().test.wrongCount }}</span>
+    <span class="stat-lbl">Wrong Answers</span>
+  </div>
+  <div class="stat-pill">
+    <span class="stat-num">{{ activeTest().test.unansweredCount }}</span>
+    <span class="stat-lbl">Unanswered</span>
+  </div>
+  <div class="stat-pill pill-avg">
+    <span class="stat-num">{{ activeTest().test.codingScoreAvg }}%</span>
+    <span class="stat-lbl">Coding Avg Score</span>
+  </div>
+</div>
+
+<!-- Where You Need to Improve Section -->
+@if (activeTest().improvementReport; as report) {
+  <div class="results-report-grid">
+    <section class="rp-card">
+      <div class="card-head">
+        <h2>Where You Need to Improve — Skill Accuracy</h2>
+      </div>
+      <div class="verdict-banner">{{ report.overallVerdict }}</div>
+      <div class="breakdown-list">
+        @for (sk of report.skillBreakdown; track sk.topicSkill) {
+          <div class="breakdown-row">
+            <div class="breakdown-head">
+              <strong>{{ sk.topicSkill }}</strong>
+              <span>
+                {{ sk.correctCount }}/{{ sk.totalCount }} correct (<strong>{{ sk.accuracyPct }}%</strong>)
+              </span>
+            </div>
+            <div class="bar-track">
+              <div
+                class="bar-fill"
+                [class.bar-strong]="sk.status === 'STRONG'"
+                [class.bar-avg]="sk.status === 'AVERAGE'"
+                [class.bar-weak]="sk.status === 'NEEDS_IMPROVEMENT'"
+                [style.width.%]="sk.accuracyPct">
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="rp-card">
+      <div class="card-head">
+        <h2>AI Improvement Plan &amp; Feedback</h2>
+      </div>
+
+      @if (report.weakTopics.length > 0) {
+        <div class="report-list-block weak-block">
+          <h3>Focus Areas / Gaps</h3>
+          <ul>
+            @for (w of report.weakTopics; track w) { <li>{{ w }}</li> }
+          </ul>
+        </div>
+      }
+
+      @if (report.strengths.length > 0) {
+        <div class="report-list-block strong-block">
+          <h3>Strengths Demonstrated</h3>
+          <ul>
+            @for (s of report.strengths; track s) { <li>{{ s }}</li> }
+          </ul>
+        </div>
+      }
+
+      @if (report.improvementSuggestions.length > 0 || report.recommendedPracticePlan.length > 0) {
+        <div class="report-list-block plan-block">
+          <h3>Action Steps</h3>
+          <ul>
+            @for (tip of report.improvementSuggestions; track tip) { <li>{{ tip }}</li> }
+            @for (step of report.recommendedPracticePlan; track step) { <li>{{ step }}</li> }
+          </ul>
+        </div>
+      }
+    </section>
+  </div>
+}
+
+<!-- Full Question-by-Question Review -->
+<section class="rp-card" style="margin-top:16px;">
+  <div class="card-head">
+    <h2>Complete Question Review ({{ reviewQuestions().length }})</h2>
+    <div class="palette-filters">
+      <button type="button" class="mini-pill" [class.active]="reviewFilter() === 'ALL'" (click)="reviewFilter.set('ALL')">All ({{ activeTest().questions.length }})</button>
+      <button type="button" class="mini-pill" [class.active]="reviewFilter() === 'WRONG'" (click)="reviewFilter.set('WRONG')">Wrong / Missed</button>
+      <button type="button" class="mini-pill" [class.active]="reviewFilter() === 'CORRECT'" (click)="reviewFilter.set('CORRECT')">Correct Only</button>
+      <button type="button" class="mini-pill" [class.active]="reviewFilter() === 'CODING'" (click)="reviewFilter.set('CODING')">Coding Only</button>
+    </div>
+  </div>
+
+  <div class="review-list">
+    @for (q of reviewQuestions(); track q.id) {
+      <article class="review-item" [class.rev-ok]="q.isCorrect === true" [class.rev-bad]="q.isCorrect !== true">
+        <div class="question-meta-bar">
+          <div class="rp-actions-row">
+            <strong>Q{{ q.questionOrder }}</strong>
+            <span class="rp-chip chip-accent">{{ q.questionType }}</span>
+            <span class="rp-chip">{{ q.topicSkill }}</span>
+          </div>
+          @if (q.isCorrect === true) {
+            <span class="rp-chip chip-match">Correct ✓</span>
+          } @else if (q.answered) {
+            <span class="rp-chip chip-missing">Wrong ✗</span>
+          } @else {
+            <span class="rp-chip chip-partial">Unanswered</span>
+          }
+        </div>
+
+        <div class="review-question-text">{{ q.questionText }}</div>
+
+        @if (q.questionType === 'MCQ') {
+          <div class="review-options">
+            @for (opt of q.options; track $index; let i = $index) {
+              <div
+                class="review-opt"
+                [class.rev-opt-correct]="q.correctOptionIndex === i"
+                [class.rev-opt-wrong]="q.userSelectedOption === i && q.correctOptionIndex !== i">
+                <strong>{{ optionLabel(i) }}.</strong> {{ opt }}
+                @if (q.correctOptionIndex === i) { <span class="tag-ok">(Correct Answer)</span> }
+                @if (q.userSelectedOption === i && q.correctOptionIndex !== i) { <span class="tag-bad">(Your Selection)</span> }
+              </div>
+            }
+          </div>
+          @if (q.explanation) {
+            <p class="review-explanation"><strong>Explanation:</strong> {{ q.explanation }}</p>
+          }
+        } @else {
+          <div class="coding-review-grid">
+            <div>
+              <div class="io-label">Your Submitted Code @if (q.codingScore != null) { ({{ q.codingScore }}/100) }</div>
+              <pre class="code-preview">{{ q.userCode || '(Not attempted)' }}</pre>
+            </div>
+            <div>
+              <div class="io-label">Reference Solution</div>
+              <pre class="code-preview ref">{{ q.referenceSolution || q.explanation }}</pre>
+            </div>
+          </div>
+          @if (q.aiFeedback) {
+            <p class="review-explanation"><strong>AI Code Review:</strong> {{ q.aiFeedback }}</p>
+          }
+        }
+      </article>
+    }
+  </div>
+</section>

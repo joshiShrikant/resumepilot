@@ -1,0 +1,202 @@
+<div [class.rp-page]="!embedded">
+  @if (!embedded) {
+    <div class="rp-page-header">
+      <div>
+        <h1>Resume Editor</h1>
+        @if (resume()) {
+          <p>
+            {{ resume()!.companyName }} &mdash; {{ resume()!.jobTitle }} &middot;
+            <span class="lang-badge">{{ langService.shortBadge(draftLanguageCode) }}</span>
+            &middot; v{{ resume()!.currentVersionNumber }}
+          </p>
+        }
+      </div>
+      <div class="rp-actions-row">
+        <a mat-stroked-button routerLink="/history">
+          <mat-icon>arrow_back</mat-icon> History
+        </a>
+        @if (resume()) {
+          <a
+            mat-stroked-button
+            [routerLink]="['/cover-letters']"
+            [queryParams]="{ jobId: resume()!.jobDescriptionId, resumeId: resume()!.id, lang: draftLanguageCode }">
+            <mat-icon>mail_outline</mat-icon> Cover Letter
+          </a>
+        }
+        <button mat-stroked-button (click)="openTranslateDialog()" [disabled]="translating() || !resume()">
+          <mat-icon>translate</mat-icon> {{ translating() ? 'Translating...' : 'German / EU' }}
+        </button>
+        <button mat-stroked-button (click)="evaluate()" [disabled]="evaluating() || !resume()">
+          <mat-icon>fact_check</mat-icon> {{ evaluating() ? 'Evaluating...' : 'AI Factual Check' }}
+        </button>
+        <button mat-stroked-button (click)="exportDoc('docx')" [disabled]="!resume()">
+          <mat-icon>description</mat-icon> DOCX
+        </button>
+        <button mat-flat-button color="primary" (click)="exportDoc('pdf')" [disabled]="!resume()">
+          <mat-icon>picture_as_pdf</mat-icon> PDF
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  } @else if (resume()) {
+    <!-- Editor Top Action Bar -->
+    <div class="rp-card editor-toolbar" style="margin-bottom:16px;">
+      <div class="rp-actions-row">
+        <mat-form-field appearance="outline" class="compact-field" style="min-width:220px;">
+          <mat-label>Resume Title</mat-label>
+          <input matInput [(ngModel)]="draftTitle" (ngModelChange)="onDraftMutated()">
+        </mat-form-field>
+
+        <div class="template-select-wrap">
+          <mat-form-field appearance="outline" class="compact-field" style="width:190px;">
+            <mat-label>Template</mat-label>
+            <mat-select [(ngModel)]="draftTemplateId" (selectionChange)="onTemplateChange($event.value)">
+              @for (tpl of templates(); track tpl.id) {
+                <mat-option [value]="tpl.id">{{ tpl.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button
+            mat-icon-button
+            type="button"
+            (click)="openCreateTemplateDialog()"
+            matTooltip="Add new custom resume template"
+            style="margin-bottom:14px;color:#1e3a8a;">
+            <mat-icon>add_circle_outline</mat-icon>
+          </button>
+        </div>
+
+        <mat-form-field appearance="outline" class="compact-field" style="width:150px;">
+          <mat-label>Status</mat-label>
+          <mat-select [(ngModel)]="draftStatus" (selectionChange)="onDraftMutated()">
+            <mat-option value="DRAFT">Draft</mat-option>
+            <mat-option value="FINALIZED">Finalized</mat-option>
+            <mat-option value="EXPORTED">Exported</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        @if (resume()!.versions.length > 1) {
+          <mat-form-field appearance="outline" class="compact-field" style="width:185px;">
+            <mat-label>Version</mat-label>
+            <mat-select [ngModel]="resume()!.activeVersionId" (selectionChange)="switchVersion($event.value)">
+              @for (v of resume()!.versions; track v.id) {
+                <mat-option [value]="v.id">
+                  v{{ v.versionNumber }} [{{ langService.shortBadge(v.languageCode) }}] {{ v.versionNote ? '- ' + v.versionNote : '' }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+
+      <div class="rp-actions-row">
+        @if (resume()!.estimatedAtsScore != null) {
+          <app-ats-score-badge [score]="resume()!.estimatedAtsScore!" [showLabel]="true"></app-ats-score-badge>
+        }
+
+        <button mat-icon-button type="button" (click)="undo()" [disabled]="session.undoCount === 0" matTooltip="Undo">
+          <mat-icon>undo</mat-icon>
+        </button>
+        <button mat-icon-button type="button" (click)="redo()" [disabled]="session.redoCount === 0" matTooltip="Redo">
+          <mat-icon>redo</mat-icon>
+        </button>
+
+        <span class="save-status rp-muted">
+          @if (saving()) {
+            Saving...
+          } @else if (dirty()) {
+            Unsaved changes
+          } @else if (lastSavedAt()) {
+            Saved {{ lastSavedAt() | date:'shortTime' }}
+          }
+        </span>
+
+        <button mat-stroked-button type="button" (click)="save(true)" [disabled]="saving()">
+          Save as New Version
+        </button>
+        <button mat-flat-button color="primary" type="button" (click)="save(false)" [disabled]="saving()">
+          <mat-icon>save</mat-icon> Save
+        </button>
+      </div>
+    </div>
+
+    @if (evaluation()) {
+      <app-resume-evaluation-panel [evaluation]="evaluation()!" (dismiss)="evaluation.set(null)" />
+    }
+
+    @if (pendingAiReview()) {
+      <app-ai-suggestion-review
+        [review]="pendingAiReview()!"
+        (accept)="acceptAiSuggestion()"
+        (reject)="rejectAiSuggestion()" />
+    }
+
+    <!-- Split Workspace: Manual Editor Left + Live Template Preview Right -->
+    <div class="split-layout">
+      <div class="editor-column">
+        <app-resume-contact-editor [contact]="draftContact" (changed)="recordMutation()" />
+
+        <!-- Summary + Section-Level AI Action Menu -->
+        <section class="rp-card editor-block">
+          <div class="block-head">
+            <h3>Professional Summary</h3>
+            <button mat-stroked-button [matMenuTriggerFor]="summaryAiMenu" [disabled]="aiBusy()">
+              <mat-icon>auto_awesome</mat-icon> {{ aiBusy() ? 'Generating...' : 'AI Regenerate' }}
+            </button>
+            <mat-menu #summaryAiMenu="matMenu">
+              @for (act of summaryActions; track act.code) {
+                <button mat-menu-item (click)="regenerateSummary(act.code)">{{ act.label }}</button>
+              }
+            </mat-menu>
+          </div>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Summary</mat-label>
+            <textarea matInput rows="4" [(ngModel)]="draftSummary" (ngModelChange)="recordMutation()"></textarea>
+          </mat-form-field>
+        </section>
+
+        @for (sec of draftSections; track $index; let sIdx = $index) {
+          <app-resume-section-editor
+            [sec]="sec"
+            [isFirst]="sIdx === 0"
+            [isLast]="sIdx === draftSections.length - 1"
+            [aiBusy]="aiBusy()"
+            [itemActions]="itemActions"
+            (changed)="recordMutation()"
+            (move)="moveSection(sIdx, $event)"
+            (remove)="removeSection(sIdx)"
+            (aiAction)="onSectionAiAction(sIdx, $event)"
+            (importExperiences)="importAllExperiencesFromMaster(sec)"
+            (pullSkills)="pullAllSkillsFromMasterAndJd(sec)" />
+        }
+
+        <div class="rp-actions-row">
+          <button mat-stroked-button type="button" (click)="addCustomSection()">
+            <mat-icon>add_circle_outline</mat-icon> Add Custom Section
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Split-Pane Template Preview -->
+      <div class="preview-column">
+        <div class="preview-sticky">
+          <div class="preview-bar">
+            <span>Live Document Preview</span>
+            <small class="rp-muted">{{ selectedTemplate()?.name }} &middot; {{ langService.labelFor(draftLanguageCode) }}</small>
+          </div>
+          <app-resume-preview
+            [contact]="draftContact"
+            [fallbackTitle]="draftTitle"
+            [professionalSummary]="draftSummary"
+            [sections]="draftSections"
+            [languageCode]="draftLanguageCode"
+            [template]="selectedTemplate()">
+          </app-resume-preview>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,124 @@
+<div class="rp-page auto-apply-page">
+  <!-- Header & Pipeline Counters -->
+  <div class="rp-page-header header-compact">
+    <div>
+      <h1>Auto-Apply Co-Pilot</h1>
+      <p>Paste a job link to auto-scrape, tailor your CV &amp; cover letter, draft screening Q&amp;As, and auto-fill ATS forms before you click Submit.</p>
+    </div>
+    <div class="rp-actions-row">
+      <button mat-stroked-button type="button" (click)="syncExtension()">
+        <mat-icon>sync</mat-icon>
+        <span>Sync Extension</span>
+      </button>
+      <button mat-flat-button color="primary" type="button" (click)="downloadExtension()">
+        <mat-icon>extension</mat-icon>
+        <span>Download Chrome Extension</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-pill">
+      <span class="stat-num">{{ stats().total }}</span>
+      <span class="stat-lbl">Total Packets</span>
+    </div>
+    <div class="stat-pill pill-ready">
+      <span class="stat-num">{{ stats().readyToApply }}</span>
+      <span class="stat-lbl">Ready to Apply</span>
+    </div>
+    <div class="stat-pill pill-review">
+      <span class="stat-num">{{ stats().inReview }}</span>
+      <span class="stat-lbl">In Browser Review</span>
+    </div>
+    <div class="stat-pill pill-applied">
+      <span class="stat-num">{{ stats().applied }}</span>
+      <span class="stat-lbl">Applied</span>
+    </div>
+    <div class="stat-pill pill-warn">
+      <span class="stat-num">{{ stats().needsAction }}</span>
+      <span class="stat-lbl">Needs Manual Action</span>
+    </div>
+  </div>
+
+  <div class="rp-truth-banner" style="margin-bottom:14px;">
+    <mat-icon>verified_user</mat-icon>
+    <div>
+      <strong>Co-Pilot Assisted Mode (~75–90% form auto-fill, 90%+ final completion):</strong>
+      Runs inside your own Chrome browser across Greenhouse, Lever, Ashby, SmartRecruiters &amp; Workday. It attaches your tailored PDF, fills profile fields &amp; answers, and <strong>always pauses before Submit</strong> so you handle any CAPTCHA/OTP and verify every answer.
+    </div>
+  </div>
+
+  @if (inspecting() || preparing() || loadingList()) {
+    <mat-progress-bar mode="indeterminate" style="margin-bottom:12px;"></mat-progress-bar>
+  }
+
+  <mat-tab-group [selectedIndex]="activeTab()" (selectedIndexChange)="activeTab.set($event)" animationDuration="150ms">
+    <!-- TAB 0: Launchpad + Active Review Desk -->
+    <mat-tab label="Co-Pilot Launchpad">
+      <div class="copilot-split">
+        <!-- Left Pane: Step 1 & Step 2 -->
+        <app-launchpad-form
+          [form]="formState"
+          [(screeningQuestions)]="screeningQuestionsInput"
+          [templates]="templates()"
+          [languages]="langService.languages()"
+          [detectedPlatform]="detectedPlatform()"
+          [scrapeStatus]="scrapeStatus()"
+          [scrapeMessage]="scrapeMessage()"
+          [coPilotSupportNote]="coPilotSupportNote()"
+          [inspecting]="inspecting()"
+          [preparing]="preparing()"
+          (inspect)="inspectJobUrl()"
+          (prepare)="preparePacket()"
+          (reset)="resetForm()" />
+
+        <!-- Right Pane: Co-Pilot Review & Launch Desk -->
+        <app-review-desk
+          [app]="activeApp()"
+          [answers]="editableQa()"
+          [answering]="answering()"
+          [(newQuestion)]="newQuestionInput"
+          [(notes)]="notesInput"
+          (openForm)="openApplyFormInBrowser(activeApp()!)"
+          (setStatus)="setAppStatus(activeApp()!.id, $event)"
+          (downloadResume)="downloadResume($event.id, $event.format, activeApp()!)"
+          (downloadCover)="downloadCover($event.id, $event.format, activeApp()!)"
+          (draftQuestion)="draftExtraQuestion()"
+          (saveQa)="saveEditedQa()"
+          (saveNotes)="saveNotes()" />
+      </div>
+    </mat-tab>
+
+    <!-- TAB 1: Queue & Tracker -->
+    <mat-tab [label]="'Application Tracker (' + totalElements() + ')'">
+      <app-application-tracker
+        [items]="applications()"
+        [total]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize"
+        [(search)]="searchQuery"
+        [(status)]="statusFilter"
+        (refresh)="loadApplications(0)"
+        (page)="onPage($event)"
+        (goToLaunchpad)="activeTab.set(0)"
+        (review)="selectIntoLaunchpad($event)"
+        (openForm)="openApplyFormInBrowser($event)"
+        (markApplied)="setAppStatus($event.id, 'APPLIED')"
+        (remove)="deleteApp($event)" />
+    </mat-tab>
+
+    <!-- TAB 2: Applicant Auto-Fill Defaults -->
+    <mat-tab label="Applicant Auto-Fill Defaults">
+      <app-profile-defaults [profile]="profileState" [saving]="savingProfile()" (save)="saveProfileDefaults()" />
+    </mat-tab>
+
+    <!-- TAB 3: Chrome Co-Pilot Extension Setup -->
+    <mat-tab label="Chrome Co-Pilot Setup">
+      <app-extension-setup
+        [token]="currentToken()"
+        (download)="downloadExtension()"
+        (sync)="syncExtension()"
+        (copyToken)="copyText('Access Token', currentToken())" />
+    </mat-tab>
+  </mat-tab-group>
+</div>

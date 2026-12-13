@@ -1,0 +1,214 @@
+<div class="exam-topbar rp-card">
+  <div>
+    <div class="exam-title-line">
+      <h2>{{ activeTest().test.jobPosition }}</h2>
+      <span class="rp-chip chip-accent">{{ activeTest().test.difficulty }}</span>
+      <span class="rp-chip">{{ activeTest().test.skills.join(', ') }}</span>
+    </div>
+    <div class="rp-muted" style="font-size:0.82rem;margin-top:3px;">
+      Answered: <strong>{{ answeredCount() }} / {{ activeTest().questions.length }}</strong>
+      @if (activeTest().test.instantFeedback) {
+        &middot; <span style="color:#166534;font-weight:600;">Correct: {{ liveCorrectCount() }}</span>
+        &middot; <span style="color:#991b1b;font-weight:600;">Wrong: {{ liveWrongCount() }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="exam-right-controls">
+    <div
+      class="timer-badge"
+      [class.timer-warning]="remainingSeconds() <= 300 && remainingSeconds() > 120"
+      [class.timer-danger]="remainingSeconds() <= 120">
+      <mat-icon>timer</mat-icon>
+      <span>{{ formattedRemainingTime() }}</span>
+    </div>
+
+    <button mat-stroked-button type="button" (click)="exitToSetup()">Pause &amp; Back</button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="confirmAndSubmitTest()"
+      [disabled]="submittingTest()">
+      <mat-icon>done_all</mat-icon>
+      <span>{{ submittingTest() ? 'Evaluating...' : 'Submit & Finish Test' }}</span>
+    </button>
+  </div>
+</div>
+
+@if (submittingTest() || evaluatingCode()) {
+  <mat-progress-bar mode="indeterminate" style="margin:10px 0;"></mat-progress-bar>
+}
+
+<div class="exam-workspace">
+  <!-- Left Question Palette -->
+  <aside class="rp-card palette-panel">
+    <div class="palette-head">
+      <strong>Questions ({{ activeTest().questions.length }})</strong>
+      <div class="palette-filters">
+        <button type="button" class="mini-pill" [class.active]="paletteFilter() === 'ALL'" (click)="paletteFilter.set('ALL')">All</button>
+        <button type="button" class="mini-pill" [class.active]="paletteFilter() === 'MCQ'" (click)="paletteFilter.set('MCQ')">MCQ</button>
+        <button type="button" class="mini-pill" [class.active]="paletteFilter() === 'CODING'" (click)="paletteFilter.set('CODING')">Code</button>
+        <button type="button" class="mini-pill" [class.active]="paletteFilter() === 'UNANSWERED'" (click)="paletteFilter.set('UNANSWERED')">Todo</button>
+      </div>
+    </div>
+
+    <div class="palette-grid">
+      @for (q of filteredPaletteQuestions(); track q.id) {
+        <button
+          type="button"
+          class="palette-num"
+          [class.current]="currentQuestion()?.id === q.id"
+          [class.coding-tile]="q.questionType === 'CODING'"
+          [class.q-correct]="q.isCorrect === true"
+          [class.q-wrong]="q.isCorrect === false"
+          [class.q-answered]="q.answered && q.isCorrect == null"
+          (click)="selectQuestionById(q.id)"
+          [matTooltip]="q.questionType + ': ' + q.topicSkill">
+          <span>{{ q.questionOrder }}</span>
+          @if (q.questionType === 'CODING') {
+            <small>CODE</small>
+          }
+        </button>
+      }
+    </div>
+
+    <div class="palette-legend">
+      @if (activeTest().test.instantFeedback) {
+        <span><i class="dot dot-ok"></i> Correct</span>
+        <span><i class="dot dot-bad"></i> Wrong</span>
+      } @else {
+        <span><i class="dot dot-ans"></i> Answered</span>
+      }
+      <span><i class="dot dot-todo"></i> Pending</span>
+    </div>
+  </aside>
+
+  <!-- Main Active Question Stage -->
+  @if (currentQuestion(); as q) {
+    <section class="rp-card question-stage">
+      <div class="question-meta-bar">
+        <div class="rp-actions-row">
+          <span class="q-badge">Question {{ q.questionOrder }} of {{ activeTest().questions.length }}</span>
+          <span class="rp-chip chip-accent">{{ q.questionType }}</span>
+          <span class="rp-chip">{{ q.topicSkill }}</span>
+          <span class="rp-chip">{{ q.difficulty }}</span>
+        </div>
+        @if (q.isCorrect === true) {
+          <span class="rp-chip chip-match"><mat-icon style="font-size:16px;width:16px;height:16px;">check_circle</mat-icon> Correct</span>
+        } @else if (q.isCorrect === false) {
+          <span class="rp-chip chip-missing"><mat-icon style="font-size:16px;width:16px;height:16px;">cancel</mat-icon> Incorrect</span>
+        }
+      </div>
+
+      <div class="question-prompt">{{ q.questionText }}</div>
+
+      <!-- MCQ Interactive Options -->
+      @if (q.questionType === 'MCQ') {
+        <div class="mcq-options">
+          @for (opt of q.options; track $index; let i = $index) {
+            <button
+              type="button"
+              class="mcq-option-btn"
+              [disabled]="savingAnswer()"
+              [class.selected]="q.userSelectedOption === i"
+              [class.opt-correct]="isOptionCorrectHighlight(q, i)"
+              [class.opt-wrong]="isOptionWrongHighlight(q, i)"
+              (click)="chooseMcqOption(q, i)">
+              <span class="opt-letter">{{ optionLabel(i) }}</span>
+              <span class="opt-text">{{ opt }}</span>
+              @if (isOptionCorrectHighlight(q, i)) {
+                <mat-icon class="opt-status-icon ok">check_circle</mat-icon>
+              } @else if (isOptionWrongHighlight(q, i)) {
+                <mat-icon class="opt-status-icon bad">cancel</mat-icon>
+              }
+            </button>
+          }
+        </div>
+
+        @if (q.explanation) {
+          <div class="feedback-box" [class.fb-ok]="q.isCorrect === true" [class.fb-bad]="q.isCorrect === false">
+            <strong>{{ q.isCorrect ? 'Correct!' : 'Incorrect — Correct Answer: Option ' + optionLabel(q.correctOptionIndex ?? 0) }}</strong>
+            <p>{{ q.explanation }}</p>
+          </div>
+        }
+      }
+
+      <!-- CODING Editor Stage -->
+      @if (q.questionType === 'CODING') {
+        <div class="coding-stage">
+          <div class="coding-io-row">
+            @if (q.sampleInput) {
+              <div class="io-card">
+                <div class="io-label">Sample Input</div>
+                <pre>{{ q.sampleInput }}</pre>
+              </div>
+            }
+            @if (q.expectedOutput) {
+              <div class="io-card">
+                <div class="io-label">Expected Output</div>
+                <pre>{{ q.expectedOutput }}</pre>
+              </div>
+            }
+          </div>
+
+          <div class="editor-toolbar">
+            <span class="rp-chip">Language: {{ q.programmingLanguage || 'code' }}</span>
+            <div class="rp-actions-row">
+              <button mat-button type="button" (click)="resetStarterCode(q)">
+                <mat-icon>restart_alt</mat-icon> Reset Starter
+              </button>
+              <button mat-stroked-button type="button" (click)="saveCodingDraft(q)" [disabled]="evaluatingCode()">
+                <mat-icon>save</mat-icon> Save Draft
+              </button>
+              <button mat-flat-button color="primary" type="button" (click)="checkCodeWithAi(q)" [disabled]="evaluatingCode()">
+                <mat-icon>play_circle</mat-icon>
+                <span>{{ evaluatingCode() ? 'Checking Code...' : 'Check Code with AI' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            class="code-editor-area"
+            rows="14"
+            spellcheck="false"
+            [ngModel]="getCodeBuffer(q)"
+            (ngModelChange)="setCodeBuffer(q.id, $event)"
+            (keydown)="handleCodeTab($event, q.id)"></textarea>
+
+          @if (q.aiFeedback) {
+            <div class="feedback-box" [class.fb-ok]="q.isCorrect === true" [class.fb-bad]="q.isCorrect !== true">
+              <strong>
+                {{ q.isCorrect ? 'Passed' : 'Needs Work' }}
+                @if (q.codingScore != null) { (Score: {{ q.codingScore }}/100) }
+              </strong>
+              <p>{{ q.aiFeedback }}</p>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Prev / Next Bar -->
+      <div class="question-nav-footer">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="currentQuestionIndex() <= 0"
+          (click)="stepQuestion(-1)">
+          <mat-icon>arrow_back</mat-icon> Previous
+        </button>
+        <div class="rp-actions-row">
+          @if (currentQuestionIndex() < activeTest().questions.length - 1) {
+            <button mat-flat-button color="primary" type="button" (click)="stepQuestion(1)">
+              Next Question <mat-icon>arrow_forward</mat-icon>
+            </button>
+          } @else {
+            <button mat-flat-button color="primary" type="button" (click)="confirmAndSubmitTest()">
+              Finish &amp; View Results <mat-icon>done_all</mat-icon>
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+  }
+</div>
