@@ -1,0 +1,49 @@
+.bottom-action-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 20px 2px;
+}
+.cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.history-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+.row-info {
+  flex: 1;
+  min-width: 260px;
+}
+.row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+}
+.row-meta {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+.lang-chip {
+  background: #dbeafe;
+  color: #1e3a8a;
+  font-weight: 700;
+}

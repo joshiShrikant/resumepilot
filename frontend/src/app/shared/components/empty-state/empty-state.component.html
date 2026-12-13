@@ -1,0 +1,12 @@
+<div class="empty-box">
+  <div class="empty-icon">
+    <mat-icon>{{ icon }}</mat-icon>
+  </div>
+  <h3>{{ title }}</h3>
+  <p>{{ description }}</p>
+  @if (actionLabel) {
+    <button mat-flat-button color="primary" (click)="action.emit()">
+      {{ actionLabel }}
+    </button>
+  }
+</div>

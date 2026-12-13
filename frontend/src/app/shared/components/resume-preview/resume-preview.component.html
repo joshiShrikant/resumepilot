@@ -1,0 +1,150 @@
+<div
+  class="resume-sheet"
+  [class.tpl-classic]="templateKey === 'classic-ats-friendly'"
+  [class.tpl-technical]="templateKey === 'technical-engineer'"
+  [style.--sheet-accent]="accentColor"
+  [style.--sheet-secondary]="secondaryColor">
+  <header class="sheet-header" [class.centered]="centeredHeader">
+    <div class="header-main-row" [class.centered]="centeredHeader">
+      @if (contact?.includePhoto && contact?.photoUrl) {
+        <img [src]="contact!.photoUrl" class="resume-header-photo" alt="Candidate photo">
+      }
+      <div class="header-text-block">
+        <h1>{{ contact?.fullName || fallbackTitle || 'Candidate Name' }}</h1>
+        @if (contactLine.length > 0) {
+          <div class="contact-line">{{ contactLine.join('  |  ') }}</div>
+        }
+      </div>
+    </div>
+  </header>
+
+  @if (professionalSummary) {
+    <section class="sheet-section">
+      <h2>{{ summaryHeadingText }}</h2>
+      <p class="summary-text">{{ professionalSummary }}</p>
+    </section>
+  }
+
+  @for (sec of visibleSections; track sec.sectionType + '_' + $index) {
+    <section class="sheet-section">
+      <h2>{{ sec.sectionTitle || sec.sectionType }}</h2>
+
+      @switch (sec.sectionType) {
+        @case ('SKILLS') {
+          <div class="skills-list">
+            @for (grp of asGroups(sec.content); track $index) {
+              @if (asStringArray(grp['skills']).length > 0) {
+                <div class="skill-row">
+                  <strong>{{ formatCategory(grp['category']) }}:</strong>
+                  <span>{{ asStringArray(grp['skills']).join(', ') }}</span>
+                </div>
+              }
+            }
+          </div>
+        }
+
+        @case ('EXPERIENCE') {
+          @for (item of asItems(sec.content); track $index) {
+            <div class="entry">
+              <div class="entry-top">
+                <span class="entry-heading">{{ str(item['jobTitle']) }}</span>
+                <span class="entry-dates">{{ formatDates(item['startDate'], item['endDate'], item['current']) }}</span>
+              </div>
+              <div class="entry-sub">
+                {{ str(item['companyName']) }}@if (str(item['location'])) { — {{ str(item['location']) }} }
+              </div>
+              @if (asStringArray(item['bullets']).length > 0) {
+                <ul>
+                  @for (b of asStringArray(item['bullets']); track $index) {
+                    <li>{{ b }}</li>
+                  }
+                </ul>
+              }
+              @if (asStringArray(item['technologies']).length > 0) {
+                <div class="tech-line">{{ technologiesLabelText }}: {{ asStringArray(item['technologies']).join(', ') }}</div>
+              }
+            </div>
+          }
+        }
+
+        @case ('PROJECTS') {
+          @for (item of asItems(sec.content); track $index) {
+            <div class="entry">
+              <div class="entry-top">
+                <span class="entry-heading">{{ str(item['projectName']) }}</span>
+                @if (str(item['projectUrl'])) {
+                  <span class="entry-dates">{{ cleanUrl(str(item['projectUrl'])) }}</span>
+                }
+              </div>
+              @if (str(item['role'])) {
+                <div class="entry-sub">{{ str(item['role']) }}</div>
+              }
+              @if (str(item['description'])) {
+                <p class="entry-desc">{{ str(item['description']) }}</p>
+              }
+              @if (asStringArray(item['bullets']).length > 0) {
+                <ul>
+                  @for (b of asStringArray(item['bullets']); track $index) {
+                    <li>{{ b }}</li>
+                  }
+                </ul>
+              }
+              @if (asStringArray(item['technologies']).length > 0) {
+                <div class="tech-line">{{ techStackLabelText }}: {{ asStringArray(item['technologies']).join(', ') }}</div>
+              }
+            </div>
+          }
+        }
+
+        @case ('EDUCATION') {
+          @for (item of asItems(sec.content); track $index) {
+            <div class="entry">
+              <div class="entry-top">
+                <span class="entry-heading">
+                  {{ str(item['degree']) }}@if (str(item['fieldOfStudy'])) { {{ degreeConnectorText }} {{ str(item['fieldOfStudy']) }} }
+                </span>
+                <span class="entry-dates">{{ formatDates(item['startDate'], item['endDate'], false) }}</span>
+              </div>
+              <div class="entry-sub">
+                {{ str(item['institution']) }}@if (str(item['location'])) {, {{ str(item['location']) }} }
+              </div>
+              @if (str(item['gpa']) || str(item['honors'])) {
+                <div class="entry-desc">
+                  @if (str(item['gpa'])) { {{ gpaLabelText }}: {{ str(item['gpa']) }} }
+                  @if (str(item['gpa']) && str(item['honors'])) { | }
+                  {{ str(item['honors']) }}
+                </div>
+              }
+            </div>
+          }
+        }
+
+        @case ('CERTIFICATIONS') {
+          <ul class="flat-list">
+            @for (item of asItems(sec.content); track $index) {
+              <li>
+                <strong>{{ str(item['name']) }}</strong>
+                @if (str(item['issuingOrganization'])) { — {{ str(item['issuingOrganization']) }} }
+                @if (str(item['issueDate'])) { ({{ str(item['issueDate']) }}) }
+                @if (str(item['credentialId'])) { [ID: {{ str(item['credentialId']) }}] }
+              </li>
+            }
+          </ul>
+        }
+
+        @default {
+          @if (asStringArray(sec.content['items']).length > 0) {
+            <ul class="flat-list">
+              @for (line of asStringArray(sec.content['items']); track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          }
+          @if (str(sec.content['text'])) {
+            <p class="entry-desc">{{ str(sec.content['text']) }}</p>
+          }
+        }
+      }
+    </section>
+  }
+</div>

@@ -12,35 +12,8 @@ import { ToastService } from '../../core/services/toast.service';
   selector: 'app-reset-password',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule, MatFormFieldModule, MatInputModule, MatButtonModule],
-  template: `
-    <div class="auth-page">
-      <div class="auth-card rp-card">
-        <h1>Choose a new password</h1>
-        <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Reset Token</mat-label>
-            <input matInput formControlName="token">
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>New Password</mat-label>
-            <input matInput type="password" formControlName="newPassword">
-          </mat-form-field>
-          <button mat-flat-button color="primary" type="submit" [disabled]="loading()">
-            {{ loading() ? 'Resetting...' : 'Reset Password' }}
-          </button>
-        </form>
-        <div style="margin-top:20px;text-align:center;">
-          <a routerLink="/auth/login">Back to Sign In</a>
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: #f8fafc; }
-    .auth-card { width: 100%; max-width: 440px; padding: 32px; }
-    .auth-form { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-    h1 { margin: 0 0 8px; font-size: 1.35rem; }
-  `],
+  templateUrl: './reset-password.component.html',
+  styleUrl: './reset-password.component.scss',
 })
 export class ResetPasswordComponent implements OnInit {
   private readonly fb = inject(FormBuilder);

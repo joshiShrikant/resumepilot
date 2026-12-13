@@ -1,0 +1,11 @@
+<div
+  class="score-pill"
+  [class.high]="score >= 75"
+  [class.medium]="score >= 50 && score < 75"
+  [class.low]="score < 50"
+  matTooltip="Estimated compatibility indicator based on verified master resume skills and job description keywords (not an external ATS score).">
+  <span class="score-num">{{ score }}%</span>
+  @if (showLabel) {
+    <span class="score-text">{{ label }}</span>
+  }
+</div>

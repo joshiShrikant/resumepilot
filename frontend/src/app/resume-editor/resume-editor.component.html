@@ -1,0 +1,571 @@
+<div [class.rp-page]="!embedded">
+  @if (!embedded) {
+    <div class="rp-page-header">
+      <div>
+        <h1>Resume Editor</h1>
+        @if (resume()) {
+          <p>
+            {{ resume()!.companyName }} &mdash; {{ resume()!.jobTitle }} &middot;
+            <span class="lang-badge">{{ langService.shortBadge(draftLanguageCode) }}</span>
+            &middot; v{{ resume()!.currentVersionNumber }}
+          </p>
+        }
+      </div>
+      <div class="rp-actions-row">
+        <a mat-stroked-button routerLink="/history">
+          <mat-icon>arrow_back</mat-icon> History
+        </a>
+        @if (resume()) {
+          <a
+            mat-stroked-button
+            [routerLink]="['/cover-letters']"
+            [queryParams]="{ jobId: resume()!.jobDescriptionId, resumeId: resume()!.id, lang: draftLanguageCode }">
+            <mat-icon>mail_outline</mat-icon> Cover Letter
+          </a>
+        }
+        <button mat-stroked-button (click)="openTranslateDialog()" [disabled]="translating() || !resume()">
+          <mat-icon>translate</mat-icon> {{ translating() ? 'Translating...' : 'German / EU' }}
+        </button>
+        <button mat-stroked-button (click)="evaluate()" [disabled]="evaluating() || !resume()">
+          <mat-icon>fact_check</mat-icon> {{ evaluating() ? 'Evaluating...' : 'AI Factual Check' }}
+        </button>
+        <button mat-stroked-button (click)="exportDoc('docx')" [disabled]="!resume()">
+          <mat-icon>description</mat-icon> DOCX
+        </button>
+        <button mat-flat-button color="primary" (click)="exportDoc('pdf')" [disabled]="!resume()">
+          <mat-icon>picture_as_pdf</mat-icon> PDF
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  } @else if (resume()) {
+    <!-- Editor Top Action Bar -->
+    <div class="rp-card editor-toolbar" style="margin-bottom:16px;">
+      <div class="rp-actions-row">
+        <mat-form-field appearance="outline" class="compact-field" style="min-width:220px;">
+          <mat-label>Resume Title</mat-label>
+          <input matInput [(ngModel)]="draftTitle" (ngModelChange)="onDraftMutated()">
+        </mat-form-field>
+
+        <div class="template-select-wrap">
+          <mat-form-field appearance="outline" class="compact-field" style="width:190px;">
+            <mat-label>Template</mat-label>
+            <mat-select [(ngModel)]="draftTemplateId" (selectionChange)="onTemplateChange($event.value)">
+              @for (tpl of templates(); track tpl.id) {
+                <mat-option [value]="tpl.id">{{ tpl.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button
+            mat-icon-button
+            type="button"
+            (click)="openCreateTemplateDialog()"
+            matTooltip="Add new custom resume template"
+            style="margin-bottom:14px;color:#1e3a8a;">
+            <mat-icon>add_circle_outline</mat-icon>
+          </button>
+        </div>
+
+        <mat-form-field appearance="outline" class="compact-field" style="width:150px;">
+          <mat-label>Status</mat-label>
+          <mat-select [(ngModel)]="draftStatus" (selectionChange)="onDraftMutated()">
+            <mat-option value="DRAFT">Draft</mat-option>
+            <mat-option value="FINALIZED">Finalized</mat-option>
+            <mat-option value="EXPORTED">Exported</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        @if (resume()!.versions.length > 1) {
+          <mat-form-field appearance="outline" class="compact-field" style="width:185px;">
+            <mat-label>Version</mat-label>
+            <mat-select [ngModel]="resume()!.activeVersionId" (selectionChange)="switchVersion($event.value)">
+              @for (v of resume()!.versions; track v.id) {
+                <mat-option [value]="v.id">
+                  v{{ v.versionNumber }} [{{ langService.shortBadge(v.languageCode) }}] {{ v.versionNote ? '- ' + v.versionNote : '' }}
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+
+      <div class="rp-actions-row">
+        @if (resume()!.estimatedAtsScore != null) {
+          <app-ats-score-badge [score]="resume()!.estimatedAtsScore!" [showLabel]="true"></app-ats-score-badge>
+        }
+
+        <button mat-icon-button type="button" (click)="undo()" [disabled]="undoStack.length === 0" matTooltip="Undo">
+          <mat-icon>undo</mat-icon>
+        </button>
+        <button mat-icon-button type="button" (click)="redo()" [disabled]="redoStack.length === 0" matTooltip="Redo">
+          <mat-icon>redo</mat-icon>
+        </button>
+
+        <span class="save-status rp-muted">
+          @if (saving()) {
+            Saving...
+          } @else if (dirty()) {
+            Unsaved changes
+          } @else if (lastSavedAt()) {
+            Saved {{ lastSavedAt() | date:'shortTime' }}
+          }
+        </span>
+
+        <button mat-stroked-button type="button" (click)="save(true)" [disabled]="saving()">
+          Save as New Version
+        </button>
+        <button mat-flat-button color="primary" type="button" (click)="save(false)" [disabled]="saving()">
+          <mat-icon>save</mat-icon> Save
+        </button>
+      </div>
+    </div>
+
+    @if (evaluation()) {
+      <div class="rp-card eval-card" style="margin-bottom:16px;">
+        <div class="eval-head">
+          <strong>AI Factual &amp; Quality Audit ({{ evaluation()!.modelUsed }})</strong>
+          <div class="rp-actions-row">
+            <span class="rp-chip chip-match">Factual Alignment: {{ evaluation()!.factualAlignmentScore }}%</span>
+            <span class="rp-chip chip-accent">Est. ATS Fit: {{ evaluation()!.estimatedAtsScore }}%</span>
+            <button mat-icon-button (click)="evaluation.set(null)"><mat-icon>close</mat-icon></button>
+          </div>
+        </div>
+        <div class="rp-grid-2">
+          <div>
+            <strong>Strengths</strong>
+            <ul>
+              @for (s of evaluation()!.strengths; track s) { <li>{{ s }}</li> }
+            </ul>
+          </div>
+          <div>
+            <strong>Warnings &amp; Suggestions</strong>
+            <ul>
+              @for (w of evaluation()!.warnings; track w) { <li>{{ w }}</li> }
+              @for (sg of evaluation()!.suggestions; track sg) { <li>{{ sg }}</li> }
+            </ul>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (pendingAiReview()) {
+      <div class="rp-card ai-diff-card" style="margin-bottom:16px;">
+        <div class="eval-head">
+          <div>
+            <strong>AI Suggestion Review — {{ pendingAiReview()!.response.sectionType }} ({{ pendingAiReview()!.response.actionType }})</strong>
+            <div class="rp-muted" style="font-size:0.84rem;">{{ pendingAiReview()!.response.rationale }}</div>
+          </div>
+          <div class="rp-actions-row">
+            <button mat-stroked-button color="warn" (click)="rejectAiSuggestion()">
+              <mat-icon>close</mat-icon> Reject
+            </button>
+            <button mat-flat-button color="primary" (click)="acceptAiSuggestion()">
+              <mat-icon>check</mat-icon> Accept &amp; Apply
+            </button>
+          </div>
+        </div>
+        <div class="rp-grid-2">
+          <div class="diff-pane">
+            <div class="diff-label">Current Version</div>
+            @if (pendingAiReview()!.originalText) {
+              <p>{{ pendingAiReview()!.originalText }}</p>
+            }
+            @if (pendingAiReview()!.originalBullets.length > 0) {
+              <ul>
+                @for (b of pendingAiReview()!.originalBullets; track b) { <li>{{ b }}</li> }
+              </ul>
+            }
+          </div>
+          <div class="diff-pane suggested">
+            <div class="diff-label">AI Suggestion ({{ pendingAiReview()!.response.modelUsed }})</div>
+            @if (pendingAiReview()!.response.suggestedText) {
+              <p>{{ pendingAiReview()!.response.suggestedText }}</p>
+            }
+            @if (pendingAiReview()!.response.suggestedBullets.length > 0) {
+              <ul>
+                @for (b of pendingAiReview()!.response.suggestedBullets; track b) { <li>{{ b }}</li> }
+              </ul>
+            }
+            @if (pendingAiReview()!.response.keywordsAligned.length > 0) {
+              <div class="rp-actions-row" style="margin-top:8px;">
+                @for (kw of pendingAiReview()!.response.keywordsAligned; track kw) {
+                  <span class="rp-chip chip-match">{{ kw }}</span>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Split Workspace: Manual Editor Left + Live Template Preview Right -->
+    <div class="split-layout">
+      <div class="editor-column">
+        <!-- Contact Details -->
+        <section class="rp-card editor-block">
+          <div class="block-head">
+            <h3>Contact Information &amp; Photo</h3>
+          </div>
+
+          <div class="photo-editor-row">
+            <div class="avatar-preview-box-sm">
+              @if (draftContact.photoUrl) {
+                <img [src]="draftContact.photoUrl" class="avatar-img-sm" alt="Profile photo">
+              } @else {
+                <mat-icon style="font-size:36px;width:36px;height:36px;color:#94a3b8;">account_circle</mat-icon>
+              }
+            </div>
+            <div class="photo-editor-actions">
+              <div class="rp-actions-row">
+                <input type="file" #editorPhotoUpload accept="image/png,image/jpeg,image/webp" style="display:none" (change)="onEditorPhotoSelected($event)">
+                <button mat-stroked-button type="button" (click)="editorPhotoUpload.click()">
+                  <mat-icon>upload</mat-icon> {{ draftContact.photoUrl ? 'Change Photo' : 'Add Photo' }}
+                </button>
+                @if (draftContact.photoUrl) {
+                  <button mat-button color="warn" type="button" (click)="removeEditorPhoto()">
+                    <mat-icon>delete</mat-icon> Remove
+                  </button>
+                }
+                <mat-checkbox
+                  [ngModel]="draftContact.includePhoto"
+                  (ngModelChange)="draftContact.includePhoto = $event; recordMutation()">
+                  Include photo on this resume
+                </mat-checkbox>
+              </div>
+            </div>
+          </div>
+
+          <div class="rp-grid-2" style="margin-top:10px;">
+            <mat-form-field appearance="outline">
+              <mat-label>Full Name</mat-label>
+              <input matInput [(ngModel)]="draftContact.fullName" (ngModelChange)="recordMutation()">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Email</mat-label>
+              <input matInput [(ngModel)]="draftContact.email" (ngModelChange)="recordMutation()">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Phone</mat-label>
+              <input matInput [(ngModel)]="draftContact.phone" (ngModelChange)="recordMutation()">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Location</mat-label>
+              <input matInput [(ngModel)]="draftContact.location" (ngModelChange)="recordMutation()">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>LinkedIn</mat-label>
+              <input matInput [(ngModel)]="draftContact.linkedinUrl" (ngModelChange)="recordMutation()">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>GitHub / Portfolio</mat-label>
+              <input matInput [(ngModel)]="draftContact.githubUrl" (ngModelChange)="recordMutation()">
+            </mat-form-field>
+          </div>
+        </section>
+
+        <!-- Summary + Section-Level AI Action Menu -->
+        <section class="rp-card editor-block">
+          <div class="block-head">
+            <h3>Professional Summary</h3>
+            <button mat-stroked-button [matMenuTriggerFor]="summaryAiMenu" [disabled]="aiBusy()">
+              <mat-icon>auto_awesome</mat-icon> {{ aiBusy() ? 'Generating...' : 'AI Regenerate' }}
+            </button>
+            <mat-menu #summaryAiMenu="matMenu">
+              @for (act of summaryActions; track act.code) {
+                <button mat-menu-item (click)="regenerateSummary(act.code)">{{ act.label }}</button>
+              }
+            </mat-menu>
+          </div>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Summary</mat-label>
+            <textarea matInput rows="4" [(ngModel)]="draftSummary" (ngModelChange)="recordMutation()"></textarea>
+          </mat-form-field>
+        </section>
+
+        <!-- Dynamic Reorderable Sections -->
+        @for (sec of draftSections; track $index; let sIdx = $index) {
+          <section class="rp-card editor-block">
+            <div class="block-head">
+              <div class="rp-actions-row" style="flex:1;">
+                <input
+                  class="section-title-input"
+                  [(ngModel)]="sec.sectionTitle"
+                  (ngModelChange)="recordMutation()"
+                  aria-label="Section Title">
+                <span class="rp-chip">{{ sec.sectionType }}</span>
+              </div>
+              <div class="rp-actions-row">
+                <mat-checkbox [(ngModel)]="sec.visible" (change)="recordMutation()">Visible</mat-checkbox>
+                <button mat-icon-button (click)="moveSection(sIdx, -1)" [disabled]="sIdx === 0" matTooltip="Move Section Up">
+                  <mat-icon>arrow_upward</mat-icon>
+                </button>
+                <button mat-icon-button (click)="moveSection(sIdx, 1)" [disabled]="sIdx === draftSections.length - 1" matTooltip="Move Section Down">
+                  <mat-icon>arrow_downward</mat-icon>
+                </button>
+                <button mat-icon-button color="warn" (click)="removeSection(sIdx)" matTooltip="Remove Section">
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- SKILLS SECTION -->
+            @if (sec.sectionType === 'SKILLS') {
+              @for (grp of asGroups(sec.content); track $index; let gIdx = $index) {
+                <div class="nested-item">
+                  <div class="rp-actions-row" style="margin-bottom:6px;">
+                    <input
+                      class="sub-input"
+                      [ngModel]="grp['category']"
+                      (ngModelChange)="grp['category'] = $event; recordMutation()"
+                      placeholder="Category (e.g. BACKEND)">
+                    <button mat-icon-button color="warn" (click)="removeSkillGroup(sec, gIdx)">
+                      <mat-icon>close</mat-icon>
+                    </button>
+                  </div>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Skills (comma-separated verified skills)</mat-label>
+                    <input
+                      matInput
+                      [ngModel]="asComma(grp['skills'])"
+                      (ngModelChange)="setComma(grp, 'skills', $event)">
+                  </mat-form-field>
+                </div>
+              }
+              <div class="rp-actions-row" style="margin-top:8px;">
+                <button mat-stroked-button type="button" (click)="addSkillGroup(sec)">
+                  <mat-icon>add</mat-icon> Add Skill Category
+                </button>
+                <button mat-stroked-button color="primary" type="button" (click)="pullAllSkillsFromMasterAndJd(sec)">
+                  <mat-icon>sync</mat-icon> Pull All Skills from Master &amp; JD
+                </button>
+              </div>
+            }
+
+            <!-- EXPERIENCE SECTION -->
+            @if (sec.sectionType === 'EXPERIENCE') {
+              @for (exp of asItems(sec.content); track $index; let eIdx = $index) {
+                <div class="nested-item">
+                  <div class="block-head">
+                    <strong>{{ exp['jobTitle'] || 'Role' }} — {{ exp['companyName'] }}</strong>
+                    <div class="rp-actions-row">
+                      <button mat-stroked-button [matMenuTriggerFor]="expAiMenu" [disabled]="aiBusy()">
+                        <mat-icon>auto_awesome</mat-icon> AI Action
+                      </button>
+                      <mat-menu #expAiMenu="matMenu">
+                        @for (act of itemActions; track act.code) {
+                          <button mat-menu-item (click)="regenerateExperience(sIdx, eIdx, act.code)">{{ act.label }}</button>
+                        }
+                      </mat-menu>
+                      <button mat-icon-button (click)="moveArrayItem(sec, eIdx, -1)" [disabled]="eIdx === 0">
+                        <mat-icon>arrow_upward</mat-icon>
+                      </button>
+                      <button mat-icon-button (click)="moveArrayItem(sec, eIdx, 1)" [disabled]="eIdx === asItems(sec.content).length - 1">
+                        <mat-icon>arrow_downward</mat-icon>
+                      </button>
+                      <button mat-icon-button color="warn" (click)="removeArrayItem(sec, eIdx)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="rp-grid-2">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Job Title</mat-label>
+                      <input matInput [ngModel]="exp['jobTitle']" (ngModelChange)="exp['jobTitle'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Company</mat-label>
+                      <input matInput [ngModel]="exp['companyName']" (ngModelChange)="exp['companyName'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Start Date</mat-label>
+                      <input matInput [ngModel]="exp['startDate']" (ngModelChange)="exp['startDate'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>End Date</mat-label>
+                      <input matInput [ngModel]="exp['endDate']" (ngModelChange)="exp['endDate'] = $event; recordMutation()">
+                    </mat-form-field>
+                  </div>
+
+                  <div class="bullets-editor">
+                    <div class="diff-label">Bullet Points</div>
+                    @for (b of asStrings(exp['bullets']); track $index; let bIdx = $index) {
+                      <div class="bullet-row">
+                        <input
+                          class="bullet-input"
+                          [ngModel]="b"
+                          (ngModelChange)="updateBullet(exp, bIdx, $event)">
+                        <button mat-icon-button (click)="moveBullet(exp, bIdx, -1)" [disabled]="bIdx === 0">
+                          <mat-icon>arrow_upward</mat-icon>
+                        </button>
+                        <button mat-icon-button (click)="moveBullet(exp, bIdx, 1)" [disabled]="bIdx === asStrings(exp['bullets']).length - 1">
+                          <mat-icon>arrow_downward</mat-icon>
+                        </button>
+                        <button mat-icon-button color="warn" (click)="removeBullet(exp, bIdx)">
+                          <mat-icon>close</mat-icon>
+                        </button>
+                      </div>
+                    }
+                    <button mat-button type="button" (click)="addBullet(exp)">
+                      <mat-icon>add</mat-icon> Add Bullet
+                    </button>
+                  </div>
+
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Technologies (comma-separated)</mat-label>
+                    <input matInput [ngModel]="asComma(exp['technologies'])" (ngModelChange)="setComma(exp, 'technologies', $event)">
+                  </mat-form-field>
+                </div>
+              }
+              <div class="rp-actions-row" style="margin-top:8px;">
+                <button mat-stroked-button type="button" (click)="addExperienceItem(sec)">
+                  <mat-icon>add</mat-icon> Add Experience Role
+                </button>
+                <button mat-stroked-button color="primary" type="button" (click)="importAllExperiencesFromMaster(sec)">
+                  <mat-icon>cloud_download</mat-icon> Import All from Master Resume
+                </button>
+              </div>
+            }
+
+            <!-- PROJECTS SECTION -->
+            @if (sec.sectionType === 'PROJECTS') {
+              @for (proj of asItems(sec.content); track $index; let pIdx = $index) {
+                <div class="nested-item">
+                  <div class="block-head">
+                    <strong>{{ proj['projectName'] || 'Project' }}</strong>
+                    <div class="rp-actions-row">
+                      <button mat-stroked-button [matMenuTriggerFor]="projAiMenu" [disabled]="aiBusy()">
+                        <mat-icon>auto_awesome</mat-icon> AI Action
+                      </button>
+                      <mat-menu #projAiMenu="matMenu">
+                        @for (act of itemActions; track act.code) {
+                          <button mat-menu-item (click)="regenerateProject(sIdx, pIdx, act.code)">{{ act.label }}</button>
+                        }
+                      </mat-menu>
+                      <button mat-icon-button color="warn" (click)="removeArrayItem(sec, pIdx)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="rp-grid-2">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Project Name</mat-label>
+                      <input matInput [ngModel]="proj['projectName']" (ngModelChange)="proj['projectName'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Role</mat-label>
+                      <input matInput [ngModel]="proj['role']" (ngModelChange)="proj['role'] = $event; recordMutation()">
+                    </mat-form-field>
+                  </div>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Description</mat-label>
+                    <textarea matInput rows="2" [ngModel]="proj['description']" (ngModelChange)="proj['description'] = $event; recordMutation()"></textarea>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Bullets (one per line)</mat-label>
+                    <textarea matInput rows="3" [ngModel]="asLines(proj['bullets'])" (ngModelChange)="setLines(proj, 'bullets', $event)"></textarea>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Technologies (comma-separated)</mat-label>
+                    <input matInput [ngModel]="asComma(proj['technologies'])" (ngModelChange)="setComma(proj, 'technologies', $event)">
+                  </mat-form-field>
+                </div>
+              }
+              <button mat-stroked-button type="button" (click)="addProjectItem(sec)">
+                <mat-icon>add</mat-icon> Add Project
+              </button>
+            }
+
+            <!-- EDUCATION SECTION -->
+            @if (sec.sectionType === 'EDUCATION') {
+              @for (ed of asItems(sec.content); track $index; let edIdx = $index) {
+                <div class="nested-item">
+                  <div class="rp-grid-3">
+                    <mat-form-field appearance="outline">
+                      <mat-label>Degree</mat-label>
+                      <input matInput [ngModel]="ed['degree']" (ngModelChange)="ed['degree'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Field</mat-label>
+                      <input matInput [ngModel]="ed['fieldOfStudy']" (ngModelChange)="ed['fieldOfStudy'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Institution</mat-label>
+                      <input matInput [ngModel]="ed['institution']" (ngModelChange)="ed['institution'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>Start Date</mat-label>
+                      <input matInput [ngModel]="ed['startDate']" (ngModelChange)="ed['startDate'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>End Date</mat-label>
+                      <input matInput [ngModel]="ed['endDate']" (ngModelChange)="ed['endDate'] = $event; recordMutation()">
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>GPA / Honors</mat-label>
+                      <input matInput [ngModel]="ed['gpa']" (ngModelChange)="ed['gpa'] = $event; recordMutation()">
+                    </mat-form-field>
+                  </div>
+                </div>
+              }
+            }
+
+            <!-- CERTIFICATIONS SECTION -->
+            @if (sec.sectionType === 'CERTIFICATIONS') {
+              @for (cert of asItems(sec.content); track $index; let cIdx = $index) {
+                <div class="nested-item rp-grid-3">
+                  <mat-form-field appearance="outline">
+                    <mat-label>Certification</mat-label>
+                    <input matInput [ngModel]="cert['name']" (ngModelChange)="cert['name'] = $event; recordMutation()">
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Organization</mat-label>
+                    <input matInput [ngModel]="cert['issuingOrganization']" (ngModelChange)="cert['issuingOrganization'] = $event; recordMutation()">
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>Issue Date</mat-label>
+                    <input matInput [ngModel]="cert['issueDate']" (ngModelChange)="cert['issueDate'] = $event; recordMutation()">
+                  </mat-form-field>
+                </div>
+              }
+            }
+
+            <!-- AWARDS / OTHER / CUSTOM TEXT SECTION -->
+            @if (sec.sectionType !== 'SKILLS' && sec.sectionType !== 'EXPERIENCE' && sec.sectionType !== 'PROJECTS' && sec.sectionType !== 'EDUCATION' && sec.sectionType !== 'CERTIFICATIONS') {
+              <mat-form-field appearance="outline" class="full-width">
+                <mat-label>Items (one per line)</mat-label>
+                <textarea matInput rows="4" [ngModel]="asLines(sec.content['items'])" (ngModelChange)="setLines(sec.content, 'items', $event)"></textarea>
+              </mat-form-field>
+            }
+          </section>
+        }
+
+        <div class="rp-actions-row">
+          <button mat-stroked-button type="button" (click)="addCustomSection()">
+            <mat-icon>add_circle_outline</mat-icon> Add Custom Section
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Split-Pane Template Preview -->
+      <div class="preview-column">
+        <div class="preview-sticky">
+          <div class="preview-bar">
+            <span>Live Document Preview</span>
+            <small class="rp-muted">{{ selectedTemplate()?.name }} &middot; {{ langService.labelFor(draftLanguageCode) }}</small>
+          </div>
+          <app-resume-preview
+            [contact]="draftContact"
+            [fallbackTitle]="draftTitle"
+            [professionalSummary]="draftSummary"
+            [sections]="draftSections"
+            [languageCode]="draftLanguageCode"
+            [template]="selectedTemplate()">
+          </app-resume-preview>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,59 @@
+.generator-card {
+  padding: 20px;
+  border-color: #bfdbfe;
+  background: #ffffff;
+}
+.gen-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  h2 { margin: 0; font-size: 1.15rem; }
+}
+.de-active {
+  border-color: #1e3a8a !important;
+  background: #eff6ff !important;
+  color: #1e3a8a !important;
+}
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 16px 20px 2px;
+}
+.cards-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.letter-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+.row-info {
+  flex: 1;
+  min-width: 260px;
+}
+.row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  h3 { margin: 0; font-size: 1.05rem; }
+}
+.lang-chip {
+  background: #dbeafe !important;
+  color: #1e3a8a !important;
+  font-weight: 700;
+}
+.row-meta {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: #64748b;
+}

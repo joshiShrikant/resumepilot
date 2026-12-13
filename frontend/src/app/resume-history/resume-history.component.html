@@ -1,0 +1,106 @@
+<div class="rp-page">
+  <div class="rp-page-header">
+    <div>
+      <h1>Resume History &amp; Exports</h1>
+      <p>Search past tailored resumes, compare versions, duplicate, edit, or export DOCX / PDF files anytime.</p>
+    </div>
+  </div>
+
+  <div class="rp-card filters-bar" style="margin-bottom:18px;">
+    <mat-form-field appearance="outline" style="flex:1;min-width:220px;">
+      <mat-label>Search by title, company, or job role</mat-label>
+      <input matInput [(ngModel)]="query" (keyup.enter)="load(0)">
+      <button mat-icon-button matSuffix type="button" (click)="load(0)">
+        <mat-icon>search</mat-icon>
+      </button>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" style="width:190px;">
+      <mat-label>Status</mat-label>
+      <mat-select [(ngModel)]="statusFilter" (selectionChange)="load(0)">
+        <mat-option value="">All Statuses</mat-option>
+        <mat-option value="DRAFT">Draft</mat-option>
+        <mat-option value="FINALIZED">Finalized</mat-option>
+        <mat-option value="EXPORTED">Exported</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  } @else if (resumes().length === 0) {
+    <app-empty-state
+      icon="history"
+      title="No generated resumes in history"
+      description="Use the 7-Step Tailoring Wizard to generate your first job-specific resume from your Master Resume."
+      actionLabel="Launch Tailoring Wizard"
+      (action)="goGenerate()">
+    </app-empty-state>
+  } @else {
+    <div class="cards-stack">
+      @for (item of resumes(); track item.id) {
+        <article class="rp-card history-row">
+          <div class="row-info">
+            <div class="row-top">
+              <h3>{{ item.title }}</h3>
+              <span class="rp-chip lang-chip">{{ langService.shortBadge(item.languageCode) }}</span>
+              <span class="rp-chip">{{ item.status }}</span>
+              <span class="rp-chip chip-accent">v{{ item.currentVersionNumber }}</span>
+              @if (item.estimatedAtsScore != null) {
+                <app-ats-score-badge [score]="item.estimatedAtsScore"></app-ats-score-badge>
+              }
+            </div>
+            <div class="row-meta">
+              <strong>{{ item.companyName }}</strong> &mdash; {{ item.jobTitle }} &middot;
+              {{ langService.labelFor(item.languageCode) }} &middot;
+              Template: {{ item.templateName }} &middot;
+              Created {{ item.createdAt | date:'mediumDate' }}
+            </div>
+          </div>
+
+          <div class="rp-actions-row">
+            <a mat-stroked-button [routerLink]="['/editor', item.id]">
+              <mat-icon>edit</mat-icon> Edit
+            </a>
+            <button mat-stroked-button (click)="translate(item)" matTooltip="Convert to German or EU language">
+              <mat-icon>translate</mat-icon> DE / EU
+            </button>
+            <a
+              mat-stroked-button
+              [routerLink]="['/cover-letters']"
+              [queryParams]="{ jobId: item.jobDescriptionId, resumeId: item.id, lang: item.languageCode || 'en' }"
+              matTooltip="Create a cover letter for this application">
+              <mat-icon>mail_outline</mat-icon> Cover Letter
+            </a>
+            <button mat-stroked-button (click)="download(item, 'docx')" matTooltip="Download Word DOCX">
+              <mat-icon>description</mat-icon> DOCX
+            </button>
+            <button mat-flat-button color="primary" (click)="download(item, 'pdf')" matTooltip="Download PDF">
+              <mat-icon>picture_as_pdf</mat-icon> PDF
+            </button>
+            <button mat-icon-button (click)="duplicate(item)" matTooltip="Duplicate Resume">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+            <button mat-icon-button color="warn" (click)="deleteResume(item)" matTooltip="Delete Resume">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
+    <mat-paginator
+      [length]="totalElements()"
+      [pageSize]="pageSize"
+      [pageIndex]="pageIndex()"
+      (page)="onPage($event)">
+    </mat-paginator>
+
+    <div class="bottom-action-bar">
+      <a mat-flat-button color="primary" routerLink="/generate">
+        <mat-icon>auto_awesome</mat-icon>
+        <span>Create New Tailored Resume</span>
+      </a>
+    </div>
+  }
+</div>

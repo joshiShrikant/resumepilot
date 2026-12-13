@@ -1,0 +1,58 @@
+<div
+  class="letter-sheet"
+  [class.tpl-classic]="templateKey === 'classic-ats-friendly'"
+  [class.tpl-technical]="templateKey === 'technical-engineer'"
+  [style.--sheet-accent]="accentColor"
+  [style.--sheet-secondary]="secondaryColor">
+  <header class="letter-header" [class.centered]="centeredHeader">
+    <h1>{{ contact?.fullName || signatureName || 'Candidate Name' }}</h1>
+    @if (contactLine.length > 0) {
+      <div class="contact-line">{{ contactLine.join('  |  ') }}</div>
+    }
+  </header>
+
+  @if (letterDate) {
+    <div class="letter-date">{{ letterDate }}</div>
+  }
+
+  @if (recipientLines.length > 0) {
+    <div class="recipient-block">
+      @for (line of recipientLines; track $index; let first = $first) {
+        <div [class.recipient-primary]="first">{{ line }}</div>
+      }
+    </div>
+  }
+
+  @if (subjectLine) {
+    <div class="subject-line">{{ subjectLine }}</div>
+  }
+
+  @if (salutation) {
+    <p class="salutation">{{ salutation }}</p>
+  }
+
+  @if (openingParagraph) {
+    <p class="body-para">{{ openingParagraph }}</p>
+  }
+
+  @for (para of bodyParagraphs; track $index) {
+    @if (para.trim()) {
+      <p class="body-para">{{ para }}</p>
+    }
+  }
+
+  @if (closingParagraph) {
+    <p class="body-para">{{ closingParagraph }}</p>
+  }
+
+  @if (signOff || signatureName) {
+    <div class="signature-block">
+      @if (signOff) {
+        <div class="sign-off">{{ signOff }}</div>
+      }
+      @if (signatureName || contact?.fullName) {
+        <div class="sig-name">{{ signatureName || contact?.fullName }}</div>
+      }
+    </div>
+  }
+</div>
