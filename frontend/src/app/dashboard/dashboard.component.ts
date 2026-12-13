@@ -9,7 +9,6 @@ import { DashboardService } from '../core/services/dashboard.service';
 import { ResumeService } from '../core/services/resume.service';
 import { CoverLetterService } from '../core/services/cover-letter.service';
 import { LanguageService } from '../core/services/language.service';
-import { ToastService } from '../core/services/toast.service';
 import { AuthService } from '../core/services/auth.service';
 import { DashboardSummary } from '../core/models/api.models';
 import { buildDownloadFilename } from '../core/utils/filename';
@@ -40,7 +39,6 @@ export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly resumeService = inject(ResumeService);
   private readonly coverLetterService = inject(CoverLetterService);
-  private readonly toast = inject(ToastService);
   private readonly fileDownload = inject(FileDownloadService);
 
   readonly loading = signal(true);
