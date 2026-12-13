@@ -1,19 +1,19 @@
 import {
   Component,
+  DestroyRef,
   EventEmitter,
   Input,
   OnChanges,
-  OnDestroy,
   OnInit,
   Output,
   SimpleChanges,
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { Subject, Subscription, debounceTime } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -28,7 +28,7 @@ import { ResumeService } from '../core/services/resume.service';
 import { MasterResumeService } from '../core/services/master-resume.service';
 import { AiService } from '../core/services/ai.service';
 import { TemplateService } from '../core/services/template.service';
-import { UserService } from '../core/services/user.service';
+import { createEditorSession } from '../core/editor/editor-session';
 import { LanguageService } from '../core/services/language.service';
 import { ToastService } from '../core/services/toast.service';
 import {
@@ -87,7 +87,7 @@ interface PendingAiReview {
   templateUrl: './resume-editor.component.html',
   styleUrl: './resume-editor.component.scss',
 })
-export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
+export class ResumeEditorComponent implements OnInit, OnChanges {
   @Input() resumeInput: GeneratedResume | null = null;
   @Input() embedded = false;
   @Output() resumeUpdated = new EventEmitter<GeneratedResume>();
@@ -98,19 +98,25 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
   private readonly masterService = inject(MasterResumeService);
   private readonly aiService = inject(AiService);
   private readonly templateService = inject(TemplateService);
-  private readonly userService = inject(UserService);
   readonly langService = inject(LanguageService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly fileDownload = inject(FileDownloadService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly session = createEditorSession<EditorSnapshot>({
+    capture: () => this.captureSnapshot(),
+    restore: (snapshot) => this.restoreSnapshot(snapshot),
+    autosave: () => this.save(false, true),
+  });
+  readonly saving = this.session.saving;
+  readonly dirty = this.session.dirty;
+  readonly lastSavedAt = this.session.lastSavedAt;
 
   readonly loading = signal(true);
-  readonly saving = signal(false);
   readonly aiBusy = signal(false);
   readonly translating = signal(false);
   readonly evaluating = signal(false);
-  readonly dirty = signal(false);
-  readonly lastSavedAt = signal<Date | null>(null);
   readonly resume = signal<GeneratedResume | null>(null);
   readonly templates = signal<ResumeTemplate[]>([]);
   readonly evaluation = signal<ResumeEvaluationResult | null>(null);
@@ -123,16 +129,6 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
   draftSummary = '';
   draftContact: PersonalDetails = { fullName: '', email: '' };
   draftSections: ResumeSection[] = [];
-
-  undoStack: string[] = [];
-  redoStack: string[] = [];
-  private currentBaselineJson = '';
-  private autosaveEnabled = true;
-  private autosaveSec = 15;
-
-  private readonly mutationSubject = new Subject<void>();
-  private autosaveSub?: Subscription;
-  private routeSub?: Subscription;
 
   readonly summaryActions = [
     { code: 'IMPROVE_WRITING', label: 'Improve writing' },
@@ -158,20 +154,13 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
       next: (list) => this.templates.set(list),
     });
 
-    this.userService.getAccount().subscribe({
-      next: (acc) => {
-        this.autosaveEnabled = acc.settings?.autosaveEnabled ?? true;
-        this.autosaveSec = Math.max(5, acc.settings?.autosaveIntervalSec ?? 15);
-        this.configureAutosave();
-      },
-      error: () => this.configureAutosave(),
-    });
+    this.session.startAutosave();
 
     if (this.resumeInput) {
       this.hydrate(this.resumeInput);
       this.loading.set(false);
     } else if (!this.embedded) {
-      this.routeSub = this.route.paramMap.subscribe((params) => {
+      this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
         const id = Number(params.get('id'));
         const versionId = this.route.snapshot.queryParamMap.get('versionId');
         if (id) {
@@ -186,11 +175,6 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
       this.hydrate(this.resumeInput);
       this.loading.set(false);
     }
-  }
-
-  ngOnDestroy(): void {
-    this.autosaveSub?.unsubscribe();
-    this.routeSub?.unsubscribe();
   }
 
   loadResume(id: number, versionId?: number): void {
@@ -258,32 +242,15 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   recordMutation(): void {
-    if (this.currentBaselineJson) {
-      this.undoStack.push(this.currentBaselineJson);
-      if (this.undoStack.length > 35) this.undoStack.shift();
-      this.redoStack = [];
-    }
-    this.currentBaselineJson = JSON.stringify(this.captureSnapshot());
-    this.dirty.set(true);
-    this.mutationSubject.next();
+    this.session.record();
   }
 
   undo(): void {
-    const prev = this.undoStack.pop();
-    if (!prev) return;
-    this.redoStack.push(JSON.stringify(this.captureSnapshot()));
-    this.restoreSnapshot(JSON.parse(prev) as EditorSnapshot);
-    this.currentBaselineJson = prev;
-    this.dirty.set(true);
+    this.session.undo();
   }
 
   redo(): void {
-    const next = this.redoStack.pop();
-    if (!next) return;
-    this.undoStack.push(JSON.stringify(this.captureSnapshot()));
-    this.restoreSnapshot(JSON.parse(next) as EditorSnapshot);
-    this.currentBaselineJson = next;
-    this.dirty.set(true);
+    this.session.redo();
   }
 
   save(createNewVersion = false, silent = false): void {
@@ -309,9 +276,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
       })
       .subscribe({
         next: (saved) => {
-          this.saving.set(false);
-          this.dirty.set(false);
-          this.lastSavedAt.set(new Date());
+          this.session.markSaved();
           this.resume.set(saved);
           this.resumeUpdated.emit(saved);
           if (!silent) {
@@ -751,18 +716,6 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
     this.recordMutation();
   }
 
-  private configureAutosave(): void {
-    this.autosaveSub?.unsubscribe();
-    if (!this.autosaveEnabled) return;
-    this.autosaveSub = this.mutationSubject
-      .pipe(debounceTime(this.autosaveSec * 1000))
-      .subscribe(() => {
-        if (this.dirty() && !this.saving()) {
-          this.save(false, true);
-        }
-      });
-  }
-
   private hydrate(data: GeneratedResume): void {
     this.resume.set(data);
     const clone = JSON.parse(
@@ -777,10 +730,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
       })
     ) as EditorSnapshot;
     this.restoreSnapshot(clone);
-    this.currentBaselineJson = JSON.stringify(clone);
-    this.undoStack = [];
-    this.redoStack = [];
-    this.dirty.set(false);
+    this.session.reset(clone);
   }
 
   private captureSnapshot(): EditorSnapshot {

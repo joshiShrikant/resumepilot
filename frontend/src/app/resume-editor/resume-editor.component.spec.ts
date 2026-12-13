@@ -122,7 +122,7 @@ describe('ResumeEditorComponent', () => {
     // Edit summary -> Undo -> Redo
     comp.draftSummary = 'Manually revised summary.';
     comp.recordMutation();
-    expect(comp.undoStack.length).toBe(1);
+    expect(comp.session.undoCount).toBe(1);
 
     comp.undo();
     expect(comp.draftSummary).toBe('Original summary text.');

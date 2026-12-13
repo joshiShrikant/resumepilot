@@ -1,8 +1,8 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { Subject, Subscription, debounceTime } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -15,7 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { CoverLetterService } from '../core/services/cover-letter.service';
 import { TemplateService } from '../core/services/template.service';
 import { LanguageService } from '../core/services/language.service';
-import { UserService } from '../core/services/user.service';
+import { createEditorSession } from '../core/editor/editor-session';
 import { ToastService } from '../core/services/toast.service';
 import {
   CoverLetter,
@@ -69,23 +69,29 @@ interface LetterSnapshot {
   templateUrl: './cover-letter-editor.component.html',
   styleUrl: './cover-letter-editor.component.scss',
 })
-export class CoverLetterEditorComponent implements OnInit, OnDestroy {
+export class CoverLetterEditorComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly coverLetterService = inject(CoverLetterService);
   private readonly templateService = inject(TemplateService);
   readonly langService = inject(LanguageService);
-  private readonly userService = inject(UserService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
   private readonly fileDownload = inject(FileDownloadService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly session = createEditorSession<LetterSnapshot>({
+    capture: () => this.draft,
+    restore: (snapshot) => (this.draft = snapshot),
+    autosave: () => this.save(false, true),
+  });
+  readonly saving = this.session.saving;
+  readonly dirty = this.session.dirty;
+  readonly lastSavedAt = this.session.lastSavedAt;
 
   readonly loading = signal(true);
-  readonly saving = signal(false);
   readonly aiBusy = signal(false);
   readonly translating = signal(false);
-  readonly dirty = signal(false);
-  readonly lastSavedAt = signal<Date | null>(null);
   readonly letter = signal<CoverLetter | null>(null);
   readonly templates = signal<ResumeTemplate[]>([]);
   readonly pendingAi = signal<CoverLetterRefinementResult | null>(null);
@@ -109,15 +115,6 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
     signatureName: '',
   };
 
-  undoStack: string[] = [];
-  redoStack: string[] = [];
-  private baselineJson = '';
-  private autosaveEnabled = true;
-  private autosaveSec = 15;
-  private readonly mutationSubject = new Subject<void>();
-  private autosaveSub?: Subscription;
-  private routeSub?: Subscription;
-
   readonly refineActions = [
     { code: 'IMPROVE_WRITING', label: 'Improve flow & impact' },
     { code: 'MAKE_CONCISE', label: 'Make concise (~3 paragraphs)' },
@@ -132,27 +129,15 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.langService.loadLanguages().subscribe();
     this.templateService.list().subscribe((list) => this.templates.set(list));
-    this.userService.getAccount().subscribe({
-      next: (acc) => {
-        this.autosaveEnabled = acc.settings?.autosaveEnabled ?? true;
-        this.autosaveSec = Math.max(5, acc.settings?.autosaveIntervalSec ?? 15);
-        this.configureAutosave();
-      },
-      error: () => this.configureAutosave(),
-    });
+    this.session.startAutosave();
 
-    this.routeSub = this.route.paramMap.subscribe((params) => {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = Number(params.get('id'));
       const versionId = this.route.snapshot.queryParamMap.get('versionId');
       if (id) {
         this.loadLetter(id, versionId ? Number(versionId) : undefined);
       }
     });
-  }
-
-  ngOnDestroy(): void {
-    this.autosaveSub?.unsubscribe();
-    this.routeSub?.unsubscribe();
   }
 
   loadLetter(id: number, versionId?: number): void {
@@ -181,32 +166,15 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
   }
 
   recordMutation(): void {
-    if (this.baselineJson) {
-      this.undoStack.push(this.baselineJson);
-      if (this.undoStack.length > 35) this.undoStack.shift();
-      this.redoStack = [];
-    }
-    this.baselineJson = JSON.stringify(this.draft);
-    this.dirty.set(true);
-    this.mutationSubject.next();
+    this.session.record();
   }
 
   undo(): void {
-    const prev = this.undoStack.pop();
-    if (!prev) return;
-    this.redoStack.push(JSON.stringify(this.draft));
-    this.draft = JSON.parse(prev) as LetterSnapshot;
-    this.baselineJson = prev;
-    this.dirty.set(true);
+    this.session.undo();
   }
 
   redo(): void {
-    const next = this.redoStack.pop();
-    if (!next) return;
-    this.undoStack.push(JSON.stringify(this.draft));
-    this.draft = JSON.parse(next) as LetterSnapshot;
-    this.baselineJson = next;
-    this.dirty.set(true);
+    this.session.redo();
   }
 
   updateBodyParagraph(idx: number, val: string): void {
@@ -260,9 +228,7 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
       })
       .subscribe({
         next: (saved) => {
-          this.saving.set(false);
-          this.dirty.set(false);
-          this.lastSavedAt.set(new Date());
+          this.session.markSaved();
           this.letter.set(saved);
           if (!silent) {
             this.toast.success(createNewVersion ? `Saved as v${saved.currentVersionNumber}` : 'Cover letter saved!');
@@ -343,18 +309,6 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
       .subscribe();
   }
 
-  private configureAutosave(): void {
-    this.autosaveSub?.unsubscribe();
-    if (!this.autosaveEnabled) return;
-    this.autosaveSub = this.mutationSubject
-      .pipe(debounceTime(this.autosaveSec * 1000))
-      .subscribe(() => {
-        if (this.dirty() && !this.saving()) {
-          this.save(false, true);
-        }
-      });
-  }
-
   private hydrate(data: CoverLetter): void {
     this.letter.set(data);
     this.draft = {
@@ -375,10 +329,7 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
       signOff: data.signOff || '',
       signatureName: data.signatureName || '',
     };
-    this.baselineJson = JSON.stringify(this.draft);
-    this.undoStack = [];
-    this.redoStack = [];
-    this.dirty.set(false);
+    this.session.reset(this.draft);
   }
 }
 

@@ -97,10 +97,10 @@
           <app-ats-score-badge [score]="resume()!.estimatedAtsScore!" [showLabel]="true"></app-ats-score-badge>
         }
 
-        <button mat-icon-button type="button" (click)="undo()" [disabled]="undoStack.length === 0" matTooltip="Undo">
+        <button mat-icon-button type="button" (click)="undo()" [disabled]="session.undoCount === 0" matTooltip="Undo">
           <mat-icon>undo</mat-icon>
         </button>
-        <button mat-icon-button type="button" (click)="redo()" [disabled]="redoStack.length === 0" matTooltip="Redo">
+        <button mat-icon-button type="button" (click)="redo()" [disabled]="session.redoCount === 0" matTooltip="Redo">
           <mat-icon>redo</mat-icon>
         </button>
 
