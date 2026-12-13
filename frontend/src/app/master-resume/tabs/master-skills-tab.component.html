@@ -1,0 +1,105 @@
+<div class="rp-card tab-card">
+  <div class="quick-skill-add">
+    <mat-form-field appearance="outline">
+      <mat-label>Category</mat-label>
+      <mat-select [(ngModel)]="newSkillCategory" [ngModelOptions]="{ standalone: true }">
+        @for (cat of skillCategories; track cat.value) {
+          <mat-option [value]="cat.value">{{ cat.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button
+      mat-stroked-button
+      type="button"
+      class="add-cat-toggle-btn"
+      (click)="showAddCategory.set(!showAddCategory())"
+      matTooltip="Add a custom skill category">
+      <mat-icon>{{ showAddCategory() ? 'close' : 'add' }}</mat-icon>
+      <span>{{ showAddCategory() ? 'Cancel' : 'New Category' }}</span>
+    </button>
+    <mat-form-field appearance="outline" style="flex:1;min-width:200px;">
+      <mat-label>Skill Name (comma-separated allowed)</mat-label>
+      <input
+        matInput
+        [(ngModel)]="newSkillName"
+        [ngModelOptions]="{ standalone: true }"
+        placeholder="Java, Spring Boot, MySQL"
+        (keyup.enter)="addQuickSkills()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Proficiency</mat-label>
+      <mat-select [(ngModel)]="newSkillProficiency" [ngModelOptions]="{ standalone: true }">
+        <mat-option value="EXPERT">Expert</mat-option>
+        <mat-option value="ADVANCED">Advanced</mat-option>
+        <mat-option value="INTERMEDIATE">Intermediate</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button color="primary" type="button" (click)="addQuickSkills()">
+      <mat-icon>add</mat-icon>
+      <span>Add Skill(s)</span>
+    </button>
+  </div>
+
+  @if (showAddCategory()) {
+    <div class="inline-category-creator">
+      <mat-form-field appearance="outline" style="flex:1;max-width:320px;">
+        <mat-label>New Category Name</mat-label>
+        <input
+          matInput
+          [(ngModel)]="newCategoryName"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="e.g. AI & Machine Learning, Architecture, Tools"
+          (keyup.enter)="addCustomCategory()">
+      </mat-form-field>
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        (click)="addCustomCategory()"
+        [disabled]="!newCategoryName.trim()">
+        <mat-icon>check</mat-icon> Add &amp; Select Category
+      </button>
+    </div>
+  }
+
+  <!-- Grouped skills by category -->
+  <div class="skills-grouped-wrap">
+    @for (cat of skillCategories; track cat.value) {
+      @let catSkills = getSkillsForCategory(cat.value);
+      @if (catSkills.length > 0) {
+        <div class="skill-category-block">
+          <div class="category-header-row">
+            <span class="category-badge">{{ cat.label }}</span>
+            <span class="category-count">({{ catSkills.length }})</span>
+          </div>
+          <div class="skills-grid">
+            @for (ctrl of catSkills; track ctrl) {
+              <div [formGroup]="ctrl" class="skill-chip-edit">
+                <input formControlName="skillName" class="mini-input" placeholder="Skill Name">
+                <select formControlName="category" class="mini-select" aria-label="Skill category">
+                  @for (c of skillCategories; track c.value) {
+                    <option [value]="c.value">{{ c.label }}</option>
+                  }
+                </select>
+                <select formControlName="proficiencyLevel" class="mini-select mini-select-prof" aria-label="Proficiency">
+                  <option value="EXPERT">Expert</option>
+                  <option value="ADVANCED">Advanced</option>
+                  <option value="INTERMEDIATE">Intermediate</option>
+                </select>
+                <button mat-icon-button type="button" class="chip-del-btn" (click)="removeSkill(ctrl)" matTooltip="Remove skill">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    @if (skillsArray.length === 0) {
+      <div class="no-skills-msg">
+        <p class="rp-muted">No technical skills added yet. Use the Quick Add box above to add skills.</p>
+      </div>
+    }
+  </div>
+</div>

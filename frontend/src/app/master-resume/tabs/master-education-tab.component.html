@@ -1,0 +1,98 @@
+<div class="tab-card array-stack">
+  <div class="rp-card">
+    <div class="section-bar">
+      <h2>Education</h2>
+      <button mat-stroked-button type="button" (click)="addEducation()">
+        <mat-icon>add</mat-icon> Add Education
+      </button>
+    </div>
+    <div formArrayName="education" class="array-stack">
+      @for (edu of educationArray.controls; track $index; let i = $index) {
+        <div [formGroupName]="i" class="sub-box">
+          <div class="section-bar">
+            <strong>Education #{{ i + 1 }}</strong>
+            <button mat-icon-button color="warn" type="button" (click)="educationArray.removeAt(i)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+          <div class="rp-grid-3">
+            <mat-form-field appearance="outline">
+              <mat-label>Institution</mat-label>
+              <input matInput formControlName="institution">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Degree</mat-label>
+              <input matInput formControlName="degree">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Field of Study</mat-label>
+              <input matInput formControlName="fieldOfStudy">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Start Date</mat-label>
+              <input matInput formControlName="startDate">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>End Date</mat-label>
+              <input matInput formControlName="endDate">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>GPA / Honors</mat-label>
+              <input matInput formControlName="gpa" placeholder="3.85">
+            </mat-form-field>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="rp-card">
+    <div class="section-bar">
+      <h2>Certifications</h2>
+      <button mat-stroked-button type="button" (click)="addCertification()">
+        <mat-icon>add</mat-icon> Add Certification
+      </button>
+    </div>
+    <div formArrayName="certifications" class="array-stack">
+      @for (cert of certificationsArray.controls; track $index; let i = $index) {
+        <div [formGroupName]="i" class="sub-box">
+          <div class="section-bar">
+            <strong>Certification #{{ i + 1 }}</strong>
+            <button mat-icon-button color="warn" type="button" (click)="certificationsArray.removeAt(i)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+          <div class="rp-grid-3">
+            <mat-form-field appearance="outline">
+              <mat-label>Certification Name</mat-label>
+              <input matInput formControlName="name">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Issuing Organization</mat-label>
+              <input matInput formControlName="issuingOrganization">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Issue Date</mat-label>
+              <input matInput formControlName="issueDate">
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Credential ID</mat-label>
+              <input matInput formControlName="credentialId">
+            </mat-form-field>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="rp-card rp-grid-2">
+    <mat-form-field appearance="outline">
+      <mat-label>Awards &amp; Achievements (one per line)</mat-label>
+      <textarea matInput rows="4" formControlName="awardsText"></textarea>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Other Information (languages, clearance, work auth - one per line)</mat-label>
+      <textarea matInput rows="4" formControlName="otherText"></textarea>
+    </mat-form-field>
+  </div>
+</div>

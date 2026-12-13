@@ -1,0 +1,75 @@
+<div class="rp-card tab-card">
+  <!-- Profile Photo Section -->
+  <div class="photo-manager-card" formGroupName="personalDetails">
+    <div class="avatar-preview-box">
+      @if (form.get('personalDetails.photoUrl')?.value) {
+        <img [src]="form.get('personalDetails.photoUrl')?.value" class="avatar-img" alt="Profile Photo">
+      } @else {
+        <mat-icon class="avatar-placeholder-icon">account_circle</mat-icon>
+      }
+    </div>
+    <div class="photo-controls">
+      <div class="photo-title">Profile Photo (Optional)</div>
+      <p class="rp-muted" style="margin:2px 0 8px;font-size:0.83rem;">
+        Upload a professional headshot to include on your resumes (ideal for EU, DACH &amp; modern roles).
+      </p>
+      <div class="photo-btn-row">
+        <input type="file" #photoUpload accept="image/png,image/jpeg,image/webp" style="display:none" (change)="onPhotoFileSelected($event)">
+        <button mat-stroked-button type="button" (click)="photoUpload.click()">
+          <mat-icon>upload</mat-icon> Upload Image
+        </button>
+        @if (form.get('personalDetails.photoUrl')?.value) {
+          <button mat-button color="warn" type="button" (click)="removePhoto()">
+            <mat-icon>delete</mat-icon> Remove Photo
+          </button>
+        }
+      </div>
+      <div style="margin-top:8px;">
+        <mat-checkbox formControlName="includePhoto">Include profile photo on resume by default</mat-checkbox>
+      </div>
+    </div>
+  </div>
+
+  <div formGroupName="personalDetails" class="rp-grid-2">
+    <mat-form-field appearance="outline">
+      <mat-label>Full Name</mat-label>
+      <input matInput formControlName="fullName">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input matInput formControlName="email">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Phone</mat-label>
+      <input matInput formControlName="phone">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Location</mat-label>
+      <input matInput formControlName="location" placeholder="Seattle, WA">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>LinkedIn URL</mat-label>
+      <input matInput formControlName="linkedinUrl">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>GitHub URL</mat-label>
+      <input matInput formControlName="githubUrl">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Portfolio / Website URL</mat-label>
+      <input matInput formControlName="portfolioUrl">
+    </mat-form-field>
+  </div>
+
+  <div class="rp-grid-2" style="margin-top:8px;">
+    <mat-form-field appearance="outline">
+      <mat-label>Version Label</mat-label>
+      <input matInput formControlName="versionLabel" placeholder="e.g. Staff Backend Master v2">
+    </mat-form-field>
+  </div>
+
+  <mat-form-field appearance="outline" class="full-width" style="margin-top:8px;">
+    <mat-label>Master Professional Summary</mat-label>
+    <textarea matInput rows="4" formControlName="professionalSummary"></textarea>
+  </mat-form-field>
+</div>
