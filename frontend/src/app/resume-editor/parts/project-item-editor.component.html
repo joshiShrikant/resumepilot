@@ -1,0 +1,40 @@
+<div class="nested-item">
+  <div class="block-head">
+    <strong>{{ item['projectName'] || 'Project' }}</strong>
+    <div class="rp-actions-row">
+      <button mat-stroked-button [matMenuTriggerFor]="projAiMenu" [disabled]="aiBusy()">
+        <mat-icon>auto_awesome</mat-icon> AI Action
+      </button>
+      <mat-menu #projAiMenu="matMenu">
+        @for (act of actions(); track act.code) {
+          <button mat-menu-item (click)="aiAction.emit(act.code)">{{ act.label }}</button>
+        }
+      </mat-menu>
+      <button mat-icon-button color="warn" (click)="remove.emit()">
+        <mat-icon>delete</mat-icon>
+      </button>
+    </div>
+  </div>
+  <div class="rp-grid-2">
+    <mat-form-field appearance="outline">
+      <mat-label>Project Name</mat-label>
+      <input matInput [ngModel]="item['projectName']" (ngModelChange)="item['projectName'] = $event; recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Role</mat-label>
+      <input matInput [ngModel]="item['role']" (ngModelChange)="item['role'] = $event; recordMutation()">
+    </mat-form-field>
+  </div>
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Description</mat-label>
+    <textarea matInput rows="2" [ngModel]="item['description']" (ngModelChange)="item['description'] = $event; recordMutation()"></textarea>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Bullets (one per line)</mat-label>
+    <textarea matInput rows="3" [ngModel]="asLines(item['bullets'])" (ngModelChange)="setLines('bullets', $event)"></textarea>
+  </mat-form-field>
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Technologies (comma-separated)</mat-label>
+    <input matInput [ngModel]="asComma(item['technologies'])" (ngModelChange)="setComma('technologies', $event)">
+  </mat-form-field>
+</div>

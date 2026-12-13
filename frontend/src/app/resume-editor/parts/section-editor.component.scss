@@ -1,0 +1,44 @@
+.editor-block {
+  padding: 18px;
+}
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+}
+.section-title-input {
+  font-size: 1rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: #0f172a;
+  background: #f8fafc;
+  min-width: 180px;
+  &:focus {
+    outline: none;
+    border-color: #1e3a8a;
+    background: #ffffff;
+  }
+}
+.nested-item {
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  margin-bottom: 12px;
+}
+.sub-input {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-weight: 600;
+  font-size: 0.86rem;
+}

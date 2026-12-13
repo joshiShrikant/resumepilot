@@ -19,7 +19,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -40,6 +39,12 @@ import {
   ResumeTemplate,
 } from '../core/models/api.models';
 import { buildDownloadFilename } from '../core/utils/filename';
+import { AiAction, PendingAiReview, SectionItemAiAction } from './resume-editor.models';
+import { ResumeEvaluationPanelComponent } from './parts/evaluation-panel.component';
+import { AiSuggestionReviewComponent } from './parts/ai-suggestion-review.component';
+import { ResumeContactEditorComponent } from './parts/contact-editor.component';
+import { ResumeSectionEditorComponent } from './parts/section-editor.component';
+import { asItems, asStrings, mergeMasterExperiences, moveInArray, newCustomSection, skillAdder } from './parts/section-content';
 import { FileDownloadService } from '../core/services/file-download.service';
 import { ResumePreviewComponent } from '../shared/components/resume-preview/resume-preview.component';
 import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
@@ -56,14 +61,6 @@ interface EditorSnapshot {
   sections: ResumeSection[];
 }
 
-interface PendingAiReview {
-  targetType: 'SUMMARY' | 'EXPERIENCE' | 'PROJECTS';
-  sectionIndex: number;
-  itemIndex: number | null;
-  response: RegenerateSectionResponse;
-  originalText: string;
-  originalBullets: string[];
-}
 
 @Component({
   selector: 'app-resume-editor',
@@ -77,12 +74,15 @@ interface PendingAiReview {
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
-    MatCheckboxModule,
     MatMenuModule,
     MatProgressBarModule,
     MatTooltipModule,
     ResumePreviewComponent,
     AtsScoreBadgeComponent,
+    ResumeEvaluationPanelComponent,
+    AiSuggestionReviewComponent,
+    ResumeContactEditorComponent,
+    ResumeSectionEditorComponent,
   ],
   templateUrl: './resume-editor.component.html',
   styleUrl: './resume-editor.component.scss',
@@ -130,7 +130,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
   draftContact: PersonalDetails = { fullName: '', email: '' };
   draftSections: ResumeSection[] = [];
 
-  readonly summaryActions = [
+  readonly summaryActions: AiAction[] = [
     { code: 'IMPROVE_WRITING', label: 'Improve writing' },
     { code: 'MAKE_CONCISE', label: 'Make more concise' },
     { code: 'MAKE_PROFESSIONAL', label: 'Make more professional' },
@@ -139,7 +139,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
     { code: 'GENERATE_SUMMARY', label: 'Generate fresh professional summary' },
   ];
 
-  readonly itemActions = [
+  readonly itemActions: AiAction[] = [
     { code: 'IMPROVE_WRITING', label: 'Improve writing' },
     { code: 'MAKE_CONCISE', label: 'Make more concise' },
     { code: 'MAKE_PROFESSIONAL', label: 'Make more professional' },
@@ -320,7 +320,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
   regenerateExperience(sIdx: number, eIdx: number, actionType: string): void {
     const current = this.resume();
     if (!current) return;
-    const item = this.asItems(this.draftSections[sIdx].content)[eIdx];
+    const item = asItems(this.draftSections[sIdx].content)[eIdx];
     this.aiBusy.set(true);
     this.resumeService
       .regenerateSection(current.id, {
@@ -338,7 +338,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
             itemIndex: eIdx,
             response: res,
             originalText: '',
-            originalBullets: this.asStrings(item['bullets']),
+            originalBullets: asStrings(item['bullets']),
           });
         },
         error: () => this.aiBusy.set(false),
@@ -348,7 +348,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
   regenerateProject(sIdx: number, pIdx: number, actionType: string): void {
     const current = this.resume();
     if (!current) return;
-    const item = this.asItems(this.draftSections[sIdx].content)[pIdx];
+    const item = asItems(this.draftSections[sIdx].content)[pIdx];
     this.aiBusy.set(true);
     this.resumeService
       .regenerateSection(current.id, {
@@ -366,7 +366,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
             itemIndex: pIdx,
             response: res,
             originalText: String(item['description'] || ''),
-            originalBullets: this.asStrings(item['bullets']),
+            originalBullets: asStrings(item['bullets']),
           });
         },
         error: () => this.aiBusy.set(false),
@@ -379,10 +379,10 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
     if (rev.targetType === 'SUMMARY') {
       this.draftSummary = rev.response.suggestedText;
     } else if (rev.targetType === 'EXPERIENCE' && rev.itemIndex != null) {
-      const items = this.asItems(this.draftSections[rev.sectionIndex].content);
+      const items = asItems(this.draftSections[rev.sectionIndex].content);
       items[rev.itemIndex]['bullets'] = [...rev.response.suggestedBullets];
     } else if (rev.targetType === 'PROJECTS' && rev.itemIndex != null) {
-      const items = this.asItems(this.draftSections[rev.sectionIndex].content);
+      const items = asItems(this.draftSections[rev.sectionIndex].content);
       if (rev.response.suggestedText) items[rev.itemIndex]['description'] = rev.response.suggestedText;
       if (rev.response.suggestedBullets.length > 0) items[rev.itemIndex]['bullets'] = [...rev.response.suggestedBullets];
     }
@@ -435,73 +435,23 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
     });
   }
 
-  onEditorPhotoSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      if (file.size > 2 * 1024 * 1024) {
-        this.toast.error('Image must be under 2MB');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.draftContact.photoUrl = reader.result as string;
-        this.draftContact.includePhoto = true;
-        this.recordMutation();
-        this.toast.success('Resume photo updated');
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-
-  removeEditorPhoto(): void {
-    this.draftContact.photoUrl = undefined;
-    this.draftContact.includePhoto = false;
-    this.recordMutation();
-    this.toast.info('Photo removed from this resume');
-  }
-
   getResumeFileName(format: 'docx' | 'pdf'): string {
     const rawName = this.draftContact?.fullName || this.resume()?.contactInfo?.fullName;
     const target = this.resume()?.companyName || this.resume()?.jobTitle || this.resume()?.title;
     return buildDownloadFilename(rawName, target, format);
   }
 
-  importAllExperiencesFromMaster(sec: ResumeSection): void {
+importAllExperiencesFromMaster(sec: ResumeSection): void {
     this.masterService.getCurrent().subscribe({
       next: (master) => {
-        if (!master || !master.experiences || master.experiences.length === 0) {
+        if (!master?.experiences?.length) {
           this.toast.error('No experiences found in Master Resume');
           return;
         }
-        const existingItems = this.asItems(sec.content);
-        const norm = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        let addedCount = 0;
-        for (const exp of master.experiences) {
-          const match = existingItems.some(
-            (e) => norm(e['companyName'] as string) === norm(exp.companyName) && norm(e['jobTitle'] as string) === norm(exp.jobTitle)
-          );
-          if (!match) {
-            const bullets = [
-              ...(exp.achievements || []),
-              ...(exp.responsibilities || []),
-            ].filter((b) => !!b && b.trim().length > 0);
-            existingItems.push({
-              companyName: exp.companyName,
-              jobTitle: exp.jobTitle,
-              location: exp.location || '',
-              startDate: exp.startDate || '',
-              endDate: exp.endDate || '',
-              current: !!exp.current,
-              bullets: bullets.length > 0 ? bullets : ['Key responsibility and achievements.'],
-              technologies: [...(exp.technologies || [])],
-            });
-            addedCount++;
-          }
-        }
+        const added = mergeMasterExperiences(sec, master.experiences);
         this.recordMutation();
-        if (addedCount > 0) {
-          this.toast.success(`Imported ${addedCount} experience(s) from Master Resume`);
+        if (added > 0) {
+          this.toast.success(`Imported ${added} experience(s) from Master Resume`);
         } else {
           this.toast.info('All Master Resume experiences are already present in this section');
         }
@@ -510,213 +460,67 @@ export class ResumeEditorComponent implements OnInit, OnChanges {
     });
   }
 
+  /** Adds missing Master Resume skills, then (if linked to a job) the JD's matching skills. */
   pullAllSkillsFromMasterAndJd(sec: ResumeSection): void {
     this.masterService.getCurrent().subscribe({
       next: (master) => {
-        const groups = this.asGroups(sec.content);
+        const add = skillAdder(sec);
         let addedCount = 0;
-        const norm = (s: string) => (s || '').toLowerCase().trim();
-
-        const existingSkills = new Set<string>();
-        for (const grp of groups) {
-          for (const sk of ((grp['skills'] as string[]) || [])) {
-            existingSkills.add(norm(sk));
-          }
+        for (const s of master?.skills || []) {
+          if (add(s.skillName, s.category)) addedCount++;
         }
 
-        const addSkillToGroup = (skillName: string, category?: string) => {
-          if (!skillName || existingSkills.has(norm(skillName))) return;
-          const cat = (category || 'OTHER').toUpperCase();
-          let targetGroup = groups.find((g) => (g['category'] as string || '').toUpperCase() === cat);
-          if (!targetGroup) {
-            targetGroup = { category: cat, skills: [] };
-            groups.push(targetGroup);
-          }
-          if (!targetGroup['skills']) {
-            targetGroup['skills'] = [];
-          }
-          (targetGroup['skills'] as string[]).push(skillName);
-          existingSkills.add(norm(skillName));
-          addedCount++;
-        };
-
-        if (master && master.skills) {
-          for (const s of master.skills) {
-            addSkillToGroup(s.skillName, s.category);
-          }
-        }
-
-        const jobId = this.resume()?.jobDescriptionId;
-        if (jobId) {
-          this.aiService.getLatestAnalysis(jobId).subscribe({
-            next: (analysis) => {
-              if (analysis && analysis.matchingSkills) {
-                for (const ms of analysis.matchingSkills) {
-                  addSkillToGroup(ms, 'BACKEND');
-                }
-              }
-              this.recordMutation();
-              if (addedCount > 0) {
-                this.toast.success(`Pulled ${addedCount} skill(s) from Master Resume & JD`);
-              } else {
-                this.toast.info('All Master Resume & JD skills are already present');
-              }
-            },
-            error: () => {
-              this.recordMutation();
-              if (addedCount > 0) {
-                this.toast.success(`Pulled ${addedCount} skill(s) from Master Resume`);
-              } else {
-                this.toast.info('All Master Resume skills are already present');
-              }
-            },
-          });
-        } else {
+        const finish = (source: string) => {
           this.recordMutation();
           if (addedCount > 0) {
-            this.toast.success(`Pulled ${addedCount} skill(s) from Master Resume`);
+            this.toast.success(`Pulled ${addedCount} skill(s) from ${source}`);
           } else {
-            this.toast.info('All Master Resume skills are already present');
+            this.toast.info(`All ${source} skills are already present`);
           }
+        };
+
+        const jobId = this.resume()?.jobDescriptionId;
+        if (!jobId) {
+          finish('Master Resume');
+          return;
         }
+        this.aiService.getLatestAnalysis(jobId).subscribe({
+          next: (analysis) => {
+            for (const ms of analysis?.matchingSkills || []) {
+              if (add(ms, 'BACKEND')) addedCount++;
+            }
+            finish('Master Resume & JD');
+          },
+          error: () => finish('Master Resume'),
+        });
       },
       error: () => this.toast.error('Failed to load Master Resume skills'),
     });
   }
 
   moveSection(index: number, delta: number): void {
-    const nextIdx = index + delta;
-    if (nextIdx < 0 || nextIdx >= this.draftSections.length) return;
-    const item = this.draftSections.splice(index, 1)[0];
-    this.draftSections.splice(nextIdx, 0, item);
-    this.recordMutation();
+    if (moveInArray(this.draftSections, index, delta)) this.recordMutation();
   }
 
-  removeSection(index: number): void {
+    removeSection(index: number): void {
     this.draftSections.splice(index, 1);
     this.recordMutation();
   }
 
-  addCustomSection(): void {
-    this.draftSections.push({
-      sectionType: 'CUSTOM',
-      sectionTitle: 'Custom Section',
-      displayOrder: this.draftSections.length,
-      visible: true,
-      content: { items: ['Enter custom item here'] },
-    });
+addCustomSection(): void {
+    this.draftSections.push(newCustomSection(this.draftSections.length));
     this.recordMutation();
   }
 
-  asGroups(content: Record<string, unknown>): Record<string, unknown>[] {
-    if (!Array.isArray(content['groups'])) content['groups'] = [];
-    return content['groups'] as Record<string, unknown>[];
+  onSectionAiAction(sectionIndex: number, action: SectionItemAiAction): void {
+    if (action.itemType === 'EXPERIENCE') {
+      this.regenerateExperience(sectionIndex, action.itemIndex, action.actionType);
+    } else {
+      this.regenerateProject(sectionIndex, action.itemIndex, action.actionType);
+    }
   }
 
-  asItems(content: Record<string, unknown>): Record<string, unknown>[] {
-    if (!Array.isArray(content['items'])) content['items'] = [];
-    return content['items'] as Record<string, unknown>[];
-  }
-
-  asStrings(val: unknown): string[] {
-    return Array.isArray(val) ? val.map((v) => String(v ?? '')) : [];
-  }
-
-  asComma(val: unknown): string {
-    return this.asStrings(val).join(', ');
-  }
-
-  setComma(obj: Record<string, unknown>, key: string, raw: string): void {
-    obj[key] = raw.split(',').map((s) => s.trim()).filter(Boolean);
-    this.recordMutation();
-  }
-
-  asLines(val: unknown): string {
-    return this.asStrings(val).join('\n');
-  }
-
-  setLines(obj: Record<string, unknown>, key: string, raw: string): void {
-    obj[key] = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-    this.recordMutation();
-  }
-
-  addSkillGroup(sec: ResumeSection): void {
-    this.asGroups(sec.content).push({ category: 'OTHER', skills: [] });
-    this.recordMutation();
-  }
-
-  removeSkillGroup(sec: ResumeSection, idx: number): void {
-    this.asGroups(sec.content).splice(idx, 1);
-    this.recordMutation();
-  }
-
-  addExperienceItem(sec: ResumeSection): void {
-    this.asItems(sec.content).push({
-      companyName: '',
-      jobTitle: '',
-      location: '',
-      startDate: '',
-      endDate: '',
-      current: false,
-      bullets: [''],
-      technologies: [],
-    });
-    this.recordMutation();
-  }
-
-  addProjectItem(sec: ResumeSection): void {
-    this.asItems(sec.content).push({
-      projectName: '',
-      role: '',
-      description: '',
-      bullets: [],
-      technologies: [],
-      projectUrl: '',
-    });
-    this.recordMutation();
-  }
-
-  moveArrayItem(sec: ResumeSection, idx: number, delta: number): void {
-    const items = this.asItems(sec.content);
-    const next = idx + delta;
-    if (next < 0 || next >= items.length) return;
-    const item = items.splice(idx, 1)[0];
-    items.splice(next, 0, item);
-    this.recordMutation();
-  }
-
-  removeArrayItem(sec: ResumeSection, idx: number): void {
-    this.asItems(sec.content).splice(idx, 1);
-    this.recordMutation();
-  }
-
-  updateBullet(item: Record<string, unknown>, idx: number, text: string): void {
-    if (!Array.isArray(item['bullets'])) item['bullets'] = [];
-    (item['bullets'] as string[])[idx] = text;
-    this.recordMutation();
-  }
-
-  moveBullet(item: Record<string, unknown>, idx: number, delta: number): void {
-    const bullets = item['bullets'] as string[];
-    const next = idx + delta;
-    if (!Array.isArray(bullets) || next < 0 || next >= bullets.length) return;
-    const b = bullets.splice(idx, 1)[0];
-    bullets.splice(next, 0, b);
-    this.recordMutation();
-  }
-
-  removeBullet(item: Record<string, unknown>, idx: number): void {
-    (item['bullets'] as string[]).splice(idx, 1);
-    this.recordMutation();
-  }
-
-  addBullet(item: Record<string, unknown>): void {
-    if (!Array.isArray(item['bullets'])) item['bullets'] = [];
-    (item['bullets'] as string[]).push('');
-    this.recordMutation();
-  }
-
-  private hydrate(data: GeneratedResume): void {
+    private hydrate(data: GeneratedResume): void {
     this.resume.set(data);
     const clone = JSON.parse(
       JSON.stringify({

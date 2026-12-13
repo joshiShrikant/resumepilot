@@ -1,0 +1,47 @@
+<div class="rp-card ai-diff-card" style="margin-bottom:16px;">
+  <div class="eval-head">
+    <div>
+      <strong>AI Suggestion Review — {{ review().response.sectionType }} ({{ review().response.actionType }})</strong>
+      <div class="rp-muted" style="font-size:0.84rem;">{{ review().response.rationale }}</div>
+    </div>
+    <div class="rp-actions-row">
+      <button mat-stroked-button color="warn" (click)="reject.emit()">
+        <mat-icon>close</mat-icon> Reject
+      </button>
+      <button mat-flat-button color="primary" (click)="accept.emit()">
+        <mat-icon>check</mat-icon> Accept &amp; Apply
+      </button>
+    </div>
+  </div>
+  <div class="rp-grid-2">
+    <div class="diff-pane">
+      <div class="diff-label">Current Version</div>
+      @if (review().originalText) {
+        <p>{{ review().originalText }}</p>
+      }
+      @if (review().originalBullets.length > 0) {
+        <ul>
+          @for (b of review().originalBullets; track b) { <li>{{ b }}</li> }
+        </ul>
+      }
+    </div>
+    <div class="diff-pane suggested">
+      <div class="diff-label">AI Suggestion ({{ review().response.modelUsed }})</div>
+      @if (review().response.suggestedText) {
+        <p>{{ review().response.suggestedText }}</p>
+      }
+      @if (review().response.suggestedBullets.length > 0) {
+        <ul>
+          @for (b of review().response.suggestedBullets; track b) { <li>{{ b }}</li> }
+        </ul>
+      }
+      @if (review().response.keywordsAligned.length > 0) {
+        <div class="rp-actions-row" style="margin-top:8px;">
+          @for (kw of review().response.keywordsAligned; track kw) {
+            <span class="rp-chip chip-match">{{ kw }}</span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

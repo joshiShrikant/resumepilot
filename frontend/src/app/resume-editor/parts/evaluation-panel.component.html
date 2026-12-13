@@ -1,0 +1,25 @@
+<div class="rp-card eval-card" style="margin-bottom:16px;">
+  <div class="eval-head">
+    <strong>AI Factual &amp; Quality Audit ({{ evaluation().modelUsed }})</strong>
+    <div class="rp-actions-row">
+      <span class="rp-chip chip-match">Factual Alignment: {{ evaluation().factualAlignmentScore }}%</span>
+      <span class="rp-chip chip-accent">Est. ATS Fit: {{ evaluation().estimatedAtsScore }}%</span>
+      <button mat-icon-button (click)="dismiss.emit()"><mat-icon>close</mat-icon></button>
+    </div>
+  </div>
+  <div class="rp-grid-2">
+    <div>
+      <strong>Strengths</strong>
+      <ul>
+        @for (s of evaluation().strengths; track s) { <li>{{ s }}</li> }
+      </ul>
+    </div>
+    <div>
+      <strong>Warnings &amp; Suggestions</strong>
+      <ul>
+        @for (w of evaluation().warnings; track w) { <li>{{ w }}</li> }
+        @for (sg of evaluation().suggestions; track sg) { <li>{{ sg }}</li> }
+      </ul>
+    </div>
+  </div>
+</div>

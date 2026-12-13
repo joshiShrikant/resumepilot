@@ -1,0 +1,60 @@
+<section class="rp-card editor-block">
+  <div class="block-head">
+    <h3>Contact Information &amp; Photo</h3>
+  </div>
+
+  <div class="photo-editor-row">
+    <div class="avatar-preview-box-sm">
+      @if (contact.photoUrl) {
+        <img [src]="contact.photoUrl" class="avatar-img-sm" alt="Profile photo">
+      } @else {
+        <mat-icon style="font-size:36px;width:36px;height:36px;color:#94a3b8;">account_circle</mat-icon>
+      }
+    </div>
+    <div class="photo-editor-actions">
+      <div class="rp-actions-row">
+        <input type="file" #editorPhotoUpload accept="image/png,image/jpeg,image/webp" style="display:none" (change)="onEditorPhotoSelected($event)">
+        <button mat-stroked-button type="button" (click)="editorPhotoUpload.click()">
+          <mat-icon>upload</mat-icon> {{ contact.photoUrl ? 'Change Photo' : 'Add Photo' }}
+        </button>
+        @if (contact.photoUrl) {
+          <button mat-button color="warn" type="button" (click)="removeEditorPhoto()">
+            <mat-icon>delete</mat-icon> Remove
+          </button>
+        }
+        <mat-checkbox
+          [ngModel]="contact.includePhoto"
+          (ngModelChange)="contact.includePhoto = $event; recordMutation()">
+          Include photo on this resume
+        </mat-checkbox>
+      </div>
+    </div>
+  </div>
+
+  <div class="rp-grid-2" style="margin-top:10px;">
+    <mat-form-field appearance="outline">
+      <mat-label>Full Name</mat-label>
+      <input matInput [(ngModel)]="contact.fullName" (ngModelChange)="recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input matInput [(ngModel)]="contact.email" (ngModelChange)="recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Phone</mat-label>
+      <input matInput [(ngModel)]="contact.phone" (ngModelChange)="recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Location</mat-label>
+      <input matInput [(ngModel)]="contact.location" (ngModelChange)="recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>LinkedIn</mat-label>
+      <input matInput [(ngModel)]="contact.linkedinUrl" (ngModelChange)="recordMutation()">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>GitHub / Portfolio</mat-label>
+      <input matInput [(ngModel)]="contact.githubUrl" (ngModelChange)="recordMutation()">
+    </mat-form-field>
+  </div>
+</section>
