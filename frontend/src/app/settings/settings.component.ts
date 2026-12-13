@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,13 +9,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatDialog } from '@angular/material/dialog';
 import { UserService } from '../core/services/user.service';
 import { AuthService } from '../core/services/auth.service';
 import { TemplateService } from '../core/services/template.service';
 import { ToastService } from '../core/services/toast.service';
 import { ResumeTemplate } from '../core/models/api.models';
-import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmService } from '../core/services/confirm.service';
 
 @Component({
   selector: 'app-settings',
@@ -39,7 +39,7 @@ export class SettingsComponent implements OnInit {
   private readonly templateService = inject(TemplateService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmService = inject(ConfirmService);
 
   readonly templates = signal<ResumeTemplate[]>([]);
   readonly savingProfile = signal(false);
@@ -189,28 +189,24 @@ export class SettingsComponent implements OnInit {
   }
 
   deleteAccount(): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
+    this.confirmService
+      .confirm({
         title: 'Delete Entire Account Permanently?',
         message: 'This action cannot be undone. All resumes, master versions, job descriptions, and uploaded files will be permanently erased.',
         confirmLabel: 'Delete Permanently',
         destructive: true,
-      },
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
-        this.userService.deleteAccount().subscribe({
-          next: () => {
-            this.toast.success('Account is deleted successfully.');
-            this.authService.clearSession(false);
-            this.router.navigate(['/auth/login'], { queryParams: { deleted: 'true' } });
-          },
-          error: (err) => {
-            this.toast.error(err?.error?.message || 'Failed to delete account');
-          },
-        });
-      }
-    });
+      })
+      .pipe(switchMap(() => this.userService.deleteAccount()))
+      .subscribe({
+        next: () => {
+          this.toast.success('Account is deleted successfully.');
+          this.authService.clearSession(false);
+          this.router.navigate(['/auth/login'], { queryParams: { deleted: 'true' } });
+        },
+        error: (err) => {
+          this.toast.error(err?.error?.message || 'Failed to delete account');
+        },
+      });
   }
 }
 

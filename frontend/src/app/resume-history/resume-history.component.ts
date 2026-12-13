@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -19,7 +20,7 @@ import { buildDownloadFilename } from '../core/utils/filename';
 import { FileDownloadService } from '../core/services/file-download.service';
 import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
-import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmService } from '../core/services/confirm.service';
 import { TranslateDialogComponent } from '../shared/components/translate-dialog/translate-dialog.component';
 
 @Component({
@@ -49,6 +50,7 @@ export class ResumeHistoryComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly fileDownload = inject(FileDownloadService);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmService = inject(ConfirmService);
   private readonly router = inject(Router);
 
   readonly loading = signal(true);
@@ -120,24 +122,18 @@ export class ResumeHistoryComponent implements OnInit {
   }
 
   deleteResume(item: GeneratedResumeSummary): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
+    this.confirmService
+      .confirm({
         title: 'Delete Tailored Resume?',
         message: `Are you sure you want to delete "${item.title}"? Your Master Resume will remain intact.`,
         confirmLabel: 'Delete',
         destructive: true,
-      },
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
-        this.resumeService.delete(item.id).subscribe({
-          next: () => {
-            this.toast.success('Resume deleted');
-            this.load(this.pageIndex());
-          },
-        });
-      }
-    });
+      })
+      .pipe(switchMap(() => this.resumeService.delete(item.id)))
+      .subscribe(() => {
+        this.toast.success('Resume deleted');
+        this.load(this.pageIndex());
+      });
   }
 
   goGenerate(): void {

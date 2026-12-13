@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { switchMap, tap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -17,7 +18,6 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
-import { MatDialog } from '@angular/material/dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDatepicker, MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -32,7 +32,7 @@ import {
   MasterResumeVersionSummary,
   UpdateMasterResumeRequest,
 } from '../core/models/api.models';
-import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmService } from '../core/services/confirm.service';
 
 @Component({
   selector: 'app-master-resume',
@@ -60,7 +60,7 @@ export class MasterResumeComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly masterService = inject(MasterResumeService);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmService = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -595,19 +595,21 @@ export class MasterResumeComponent implements OnInit {
       this.toast.error('Cannot delete the only remaining Master Resume version.');
       return;
     }
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
-        title: `Delete Version v${version.versionNumber}?`,
-        message: `Permanently delete "${version.versionLabel || 'Snapshot'}"? This cannot be undone.`,
-        confirmLabel: 'Delete Version',
-        destructive: true,
-      },
-      width: '400px',
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (!ok) return;
-      this.deletingVersionId.set(version.id);
-      this.masterService.deleteVersion(version.id).subscribe({
+    this.confirmService
+      .confirm(
+        {
+          title: `Delete Version v${version.versionNumber}?`,
+          message: `Permanently delete "${version.versionLabel || 'Snapshot'}"? This cannot be undone.`,
+          confirmLabel: 'Delete Version',
+          destructive: true,
+        },
+        { width: '400px' }
+      )
+      .pipe(
+        tap(() => this.deletingVersionId.set(version.id)),
+        switchMap(() => this.masterService.deleteVersion(version.id))
+      )
+      .subscribe({
         next: (updatedActive) => {
           this.deletingVersionId.set(null);
           this.applyMasterToForm(updatedActive);
@@ -616,64 +618,55 @@ export class MasterResumeComponent implements OnInit {
         },
         error: () => this.deletingVersionId.set(null),
       });
-    });
   }
 
   deleteUploadedSource(): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
+    this.confirmService
+      .confirm({
         title: 'Remove Uploaded File?',
         message: 'This removes the stored original resume file from server disk while keeping your structured Master Resume data intact.',
         confirmLabel: 'Remove File',
         destructive: true,
-      },
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
-        this.masterService.deleteUploadedFile().subscribe({
-          next: () => {
-            this.toast.success('Uploaded file deleted');
-            this.loadMasterResume();
-          },
-        });
-      }
-    });
+      })
+      .pipe(switchMap(() => this.masterService.deleteUploadedFile()))
+      .subscribe(() => {
+        this.toast.success('Uploaded file deleted');
+        this.loadMasterResume();
+      });
   }
 
   removeExperience(index: number): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
-        title: 'Remove Work Experience?',
-        message: `Remove "${this.experiencesArray.at(index)?.get('jobTitle')?.value || 'this role'}" from ${this.experiencesArray.at(index)?.get('companyName')?.value || 'your resume'}?`,
-        confirmLabel: 'Remove',
-        destructive: true,
-      },
-      width: '380px',
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
+    this.confirmService
+      .confirm(
+        {
+          title: 'Remove Work Experience?',
+          message: `Remove "${this.experiencesArray.at(index)?.get('jobTitle')?.value || 'this role'}" from ${this.experiencesArray.at(index)?.get('companyName')?.value || 'your resume'}?`,
+          confirmLabel: 'Remove',
+          destructive: true,
+        },
+        { width: '380px' }
+      )
+      .subscribe(() => {
         this.experiencesArray.removeAt(index);
         this.toast.success('Work experience removed');
-      }
-    });
+      });
   }
 
   removeProject(index: number): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
-        title: 'Remove Project?',
-        message: `Remove "${this.projectsArray.at(index)?.get('projectName')?.value || 'this project'}"?`,
-        confirmLabel: 'Remove',
-        destructive: true,
-      },
-      width: '380px',
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
+    this.confirmService
+      .confirm(
+        {
+          title: 'Remove Project?',
+          message: `Remove "${this.projectsArray.at(index)?.get('projectName')?.value || 'this project'}"?`,
+          confirmLabel: 'Remove',
+          destructive: true,
+        },
+        { width: '380px' }
+      )
+      .subscribe(() => {
         this.projectsArray.removeAt(index);
         this.toast.success('Project removed');
-      }
-    });
+      });
   }
 
   private applyMasterToForm(data: MasterResume): void {

@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -9,12 +10,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatDialog } from '@angular/material/dialog';
 import { JobService } from '../../core/services/job.service';
 import { ToastService } from '../../core/services/toast.service';
 import { JobDescription } from '../../core/models/api.models';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 @Component({
   selector: 'app-job-list',
@@ -38,7 +38,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
 export class JobListComponent implements OnInit {
   private readonly jobService = inject(JobService);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmService = inject(ConfirmService);
   private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
@@ -76,24 +76,18 @@ export class JobListComponent implements OnInit {
   }
 
   deleteJob(job: JobDescription): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
+    this.confirmService
+      .confirm({
         title: 'Delete Job Application?',
         message: `Remove "${job.jobTitle}" at ${job.companyName}? Previously generated resumes will still remain in Resume History.`,
         confirmLabel: 'Delete',
         destructive: true,
-      },
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
-        this.jobService.delete(job.id).subscribe({
-          next: () => {
-            this.toast.success('Job application deleted');
-            this.load(this.pageIndex());
-          },
-        });
-      }
-    });
+      })
+      .pipe(switchMap(() => this.jobService.delete(job.id)))
+      .subscribe(() => {
+        this.toast.success('Job application deleted');
+        this.load(this.pageIndex());
+      });
   }
 }
 

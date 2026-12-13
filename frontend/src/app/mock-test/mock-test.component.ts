@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -11,7 +12,6 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatDialog } from '@angular/material/dialog';
 import { MockTestService } from '../core/services/mock-test.service';
 import { JobService } from '../core/services/job.service';
 import { ToastService } from '../core/services/toast.service';
@@ -21,7 +21,7 @@ import {
   MockTestQuestion,
   MockTestSummary,
 } from '../core/models/api.models';
-import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmService } from '../core/services/confirm.service';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
 
 const POPULAR_SKILLS = [
@@ -67,7 +67,7 @@ export class MockTestComponent implements OnInit, OnDestroy {
   private readonly mockTestService = inject(MockTestService);
   private readonly jobService = inject(JobService);
   private readonly toast = inject(ToastService);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmService = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
 
   readonly difficultyOptions = [
@@ -354,17 +354,14 @@ export class MockTestComponent implements OnInit, OnDestroy {
     if (!test) return;
     const unanswered = test.questions.length - this.answeredCount();
     if (unanswered > 0) {
-      const ref = this.dialog.open(ConfirmDialogComponent, {
-        data: {
+      this.confirmService
+        .confirm({
           title: 'Submit Mock Test Now?',
           message: `You still have ${unanswered} unanswered question(s). Any written code will be evaluated by AI now.`,
           confirmLabel: 'Submit & Grade',
           destructive: false,
-        },
-      });
-      ref.afterClosed().subscribe((ok) => {
-        if (ok) this.finalizeSubmit(false);
-      });
+        })
+        .subscribe(() => this.finalizeSubmit(false));
     } else {
       this.finalizeSubmit(false);
     }
@@ -483,24 +480,18 @@ export class MockTestComponent implements OnInit, OnDestroy {
   }
 
   deleteTest(item: MockTestSummary): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
+    this.confirmService
+      .confirm({
         title: 'Delete Mock Test?',
         message: `Remove "${item.jobPosition}" (${item.totalQuestions}Q) from history?`,
         confirmLabel: 'Delete',
         destructive: true,
-      },
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
-        this.mockTestService.delete(item.id).subscribe({
-          next: () => {
-            this.toast.success('Mock test deleted');
-            this.loadHistory(this.historyPageIndex());
-          },
-        });
-      }
-    });
+      })
+      .pipe(switchMap(() => this.mockTestService.delete(item.id)))
+      .subscribe(() => {
+        this.toast.success('Mock test deleted');
+        this.loadHistory(this.historyPageIndex());
+      });
   }
 
   private enterTestDetail(detail: MockTestDetail): void {

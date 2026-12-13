@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
@@ -13,7 +14,6 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatDialog } from '@angular/material/dialog';
 import { AutoApplyService } from '../core/services/auto-apply.service';
 import { JobService } from '../core/services/job.service';
 import { ResumeService } from '../core/services/resume.service';
@@ -32,7 +32,7 @@ import {
 import { buildDownloadFilename } from '../core/utils/filename';
 import { FileDownloadService } from '../core/services/file-download.service';
 import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
-import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmService } from '../core/services/confirm.service';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
 
 @Component({
@@ -70,7 +70,7 @@ export class AutoApplyComponent implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly fileDownload = inject(FileDownloadService);
   private readonly route = inject(ActivatedRoute);
-  private readonly dialog = inject(MatDialog);
+  private readonly confirmService = inject(ConfirmService);
 
   readonly activeTab = signal(0);
   readonly inspecting = signal(false);
@@ -315,27 +315,21 @@ export class AutoApplyComponent implements OnInit {
   }
 
   deleteApp(item: AutoApplyApplication): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
+    this.confirmService
+      .confirm({
         title: 'Delete Auto-Apply Entry?',
         message: `Remove "${item.jobTitle}" at ${item.companyName} from Auto-Apply tracker? Your saved Master/Tailored resumes stay intact.`,
         confirmLabel: 'Delete',
         destructive: true,
-      },
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
-        this.autoApplyService.delete(item.id).subscribe({
-          next: () => {
-            if (this.activeApp()?.id === item.id) {
-              this.activeApp.set(null);
-            }
-            this.loadApplications(this.pageIndex());
-            this.toast.success('Entry deleted');
-          },
-        });
-      }
-    });
+      })
+      .pipe(switchMap(() => this.autoApplyService.delete(item.id)))
+      .subscribe(() => {
+        if (this.activeApp()?.id === item.id) {
+          this.activeApp.set(null);
+        }
+        this.loadApplications(this.pageIndex());
+        this.toast.success('Entry deleted');
+      });
   }
 
   saveProfileDefaults(): void {

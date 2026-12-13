@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -31,7 +32,7 @@ import {
 import { buildDownloadFilename } from '../core/utils/filename';
 import { FileDownloadService } from '../core/services/file-download.service';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
-import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
+import { ConfirmService } from '../core/services/confirm.service';
 import { TranslateDialogComponent } from '../shared/components/translate-dialog/translate-dialog.component';
 
 @Component({
@@ -64,6 +65,7 @@ export class CoverLetterListComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly confirmService = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly fileDownload = inject(FileDownloadService);
 
@@ -216,24 +218,18 @@ export class CoverLetterListComponent implements OnInit {
   }
 
   remove(item: CoverLetterSummary): void {
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      data: {
+    this.confirmService
+      .confirm({
         title: 'Delete Cover Letter?',
         message: `Are you sure you want to delete "${item.title}"?`,
         confirmLabel: 'Delete',
         destructive: true,
-      },
-    });
-    ref.afterClosed().subscribe((ok) => {
-      if (ok) {
-        this.coverLetterService.delete(item.id).subscribe({
-          next: () => {
-            this.toast.success('Cover letter deleted');
-            this.load(this.pageIndex());
-          },
-        });
-      }
-    });
+      })
+      .pipe(switchMap(() => this.coverLetterService.delete(item.id)))
+      .subscribe(() => {
+        this.toast.success('Cover letter deleted');
+        this.load(this.pageIndex());
+      });
   }
 }
 
