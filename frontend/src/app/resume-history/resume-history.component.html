@@ -6,7 +6,7 @@
     </div>
   </div>
 
-  <div class="rp-card filters-bar" style="margin-bottom:18px;">
+  <div class="rp-card rp-filters-bar" style="margin-bottom:18px;">
     <mat-form-field appearance="outline" style="flex:1;min-width:220px;">
       <mat-label>Search by title, company, or job role</mat-label>
       <input matInput [(ngModel)]="query" (keyup.enter)="load(0)">
@@ -37,7 +37,7 @@
       (action)="goGenerate()">
     </app-empty-state>
   } @else {
-    <div class="cards-stack">
+    <div class="rp-cards-stack">
       @for (item of resumes(); track item.id) {
         <article class="rp-card history-row">
           <div class="row-info">
