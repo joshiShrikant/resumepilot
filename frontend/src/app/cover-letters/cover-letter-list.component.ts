@@ -27,8 +27,9 @@ import {
   ResumeTemplate,
   SupportedLanguage,
   TranslateDocumentRequest,
-  buildDownloadFilename,
 } from '../core/models/api.models';
+import { buildDownloadFilename } from '../core/utils/filename';
+import { FileDownloadService } from '../core/services/file-download.service';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
 import { TranslateDialogComponent } from '../shared/components/translate-dialog/translate-dialog.component';
@@ -64,6 +65,7 @@ export class CoverLetterListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly fileDownload = inject(FileDownloadService);
 
   readonly loading = signal(true);
   readonly generating = signal(false);
@@ -198,14 +200,10 @@ export class CoverLetterListComponent implements OnInit {
   }
 
   download(item: CoverLetterSummary, format: 'docx' | 'pdf'): void {
-    this.coverLetterService.exportFile(item.id, format).subscribe({
-      next: (res) => {
-        const fallback = buildDownloadFilename('Candidate', item.companyName || item.jobTitle || item.title, format);
-        const name = this.coverLetterService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Downloaded ${name}`);
-        this.load(this.pageIndex());
-      },
-    });
+    const fallback = buildDownloadFilename('Candidate', item.companyName || item.jobTitle || item.title, format);
+    this.fileDownload
+      .download(this.coverLetterService.exportFile(item.id, format), fallback)
+      .subscribe(() => this.load(this.pageIndex()));
   }
 
   duplicate(item: CoverLetterSummary): void {

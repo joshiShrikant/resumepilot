@@ -168,7 +168,7 @@ describe('AutoApplyComponent', () => {
         provideRouter([]),
         { provide: AutoApplyService, useValue: autoApplySpy },
         { provide: JobService, useValue: jasmine.createSpyObj('JobService', ['getById']) },
-        { provide: ResumeService, useValue: jasmine.createSpyObj('ResumeService', ['exportFile', 'triggerBlobDownload']) },
+        { provide: ResumeService, useValue: jasmine.createSpyObj('ResumeService', ['exportFile']) },
         { provide: CoverLetterService, useValue: jasmine.createSpyObj('CoverLetterService', ['exportFile']) },
         { provide: TemplateService, useValue: { list: () => of([]) } },
         { provide: LanguageService, useValue: { languages: () => [{ code: 'en', englishName: 'English', nativeName: 'English' }], loadLanguages: () => of([]) } },

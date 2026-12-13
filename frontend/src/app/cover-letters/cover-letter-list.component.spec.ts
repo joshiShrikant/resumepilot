@@ -29,7 +29,6 @@ describe('CoverLetterListComponent', () => {
       'duplicate',
       'delete',
       'exportFile',
-      'triggerBlobDownload',
     ]);
     jobSpy = jasmine.createSpyObj('JobService', ['list']);
     resumeSpy = jasmine.createSpyObj('ResumeService', ['list']);

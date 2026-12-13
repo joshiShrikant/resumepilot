@@ -38,8 +38,9 @@ import {
   ResumeEvaluationResult,
   ResumeSection,
   ResumeTemplate,
-  buildDownloadFilename,
 } from '../core/models/api.models';
+import { buildDownloadFilename } from '../core/utils/filename';
+import { FileDownloadService } from '../core/services/file-download.service';
 import { ResumePreviewComponent } from '../shared/components/resume-preview/resume-preview.component';
 import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
 import { TranslateDialogComponent } from '../shared/components/translate-dialog/translate-dialog.component';
@@ -101,6 +102,7 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
   readonly langService = inject(LanguageService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly fileDownload = inject(FileDownloadService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -445,13 +447,13 @@ export class ResumeEditorComponent implements OnInit, OnChanges, OnDestroy {
   exportDoc(format: 'docx' | 'pdf'): void {
     const current = this.resume();
     if (!current) return;
-    this.resumeService.exportFile(current.id, format, current.activeVersionId).subscribe({
-      next: (res) => {
-        const fallback = this.getResumeFileName(format);
-        const name = this.resumeService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Exported ${name}`);
-      },
-    });
+    this.fileDownload
+      .download(
+        this.resumeService.exportFile(current.id, format, current.activeVersionId),
+        this.getResumeFileName(format),
+        'Exported'
+      )
+      .subscribe();
   }
 
   openCreateTemplateDialog(): void {

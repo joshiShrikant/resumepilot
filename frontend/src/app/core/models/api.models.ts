@@ -609,26 +609,6 @@ export interface RecentActivityItem {
   timestamp: string;
 }
 
-export function formatPersonNameForFilename(rawName?: string | null): string {
-  if (!rawName || !rawName.trim()) {
-    return 'Candidate';
-  }
-  let clean = rawName.trim().replace(/\s+/g, ' ');
-  if (clean === clean.toUpperCase()) {
-    clean = clean.split(' ').map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '')).join(' ');
-  }
-  return clean.replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'Candidate';
-}
-
-export function buildDownloadFilename(rawName?: string | null, target?: string | null, format = 'pdf'): string {
-  const cleanName = formatPersonNameForFilename(rawName);
-  const targetClean = target
-    ? target.trim().replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '')
-    : '';
-  const ext = (format || 'pdf').toLowerCase().replace('.', '');
-  return targetClean ? `${cleanName}_${targetClean}.${ext}` : `${cleanName}.${ext}`;
-}
-
 export interface CustomQaPair {
   question: string;
   answer: string;

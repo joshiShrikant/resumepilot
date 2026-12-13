@@ -28,8 +28,9 @@ import {
   AutoApplySummaryStats,
   ResumeTemplate,
   ScreeningQuestionAnswer,
-  buildDownloadFilename,
 } from '../core/models/api.models';
+import { buildDownloadFilename } from '../core/utils/filename';
+import { FileDownloadService } from '../core/services/file-download.service';
 import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
 import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
@@ -67,6 +68,7 @@ export class AutoApplyComponent implements OnInit {
   readonly langService = inject(LanguageService);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly toast = inject(ToastService);
+  private readonly fileDownload = inject(FileDownloadService);
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
 
@@ -374,32 +376,19 @@ export class AutoApplyComponent implements OnInit {
   }
 
   downloadResume(resumeId: number, format: 'pdf' | 'docx', app: AutoApplyApplication): void {
-    this.resumeService.exportFile(resumeId, format).subscribe({
-      next: (res) => {
-        const fallback = buildDownloadFilename(app.fillPayload?.candidate?.fullName, app.companyName || app.jobTitle, format);
-        const saved = this.resumeService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Downloaded ${saved}`);
-      },
-    });
+    const fallback = buildDownloadFilename(app.fillPayload?.candidate?.fullName, app.companyName || app.jobTitle, format);
+    this.fileDownload.download(this.resumeService.exportFile(resumeId, format), fallback).subscribe();
   }
 
   downloadCover(coverLetterId: number, format: 'pdf' | 'docx', app: AutoApplyApplication): void {
-    this.coverLetterService.exportFile(coverLetterId, format).subscribe({
-      next: (res) => {
-        const fallback = buildDownloadFilename(app.fillPayload?.candidate?.fullName, `${app.companyName}_cover`, format);
-        const saved = this.coverLetterService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Downloaded ${saved}`);
-      },
-    });
+    const fallback = buildDownloadFilename(app.fillPayload?.candidate?.fullName, `${app.companyName}_cover`, format);
+    this.fileDownload.download(this.coverLetterService.exportFile(coverLetterId, format), fallback).subscribe();
   }
 
   downloadExtension(): void {
-    this.autoApplyService.downloadExtensionZip().subscribe({
-      next: (res) => {
-        const saved = this.resumeService.triggerBlobDownload(res, 'ResumePilot-CoPilot-Extension.zip');
-        this.toast.success(`Downloaded ${saved}`);
-      },
-    });
+    this.fileDownload
+      .download(this.autoApplyService.downloadExtensionZip(), 'ResumePilot-CoPilot-Extension.zip')
+      .subscribe();
   }
 
   syncExtension(): void {

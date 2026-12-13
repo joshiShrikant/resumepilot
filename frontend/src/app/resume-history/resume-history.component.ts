@@ -14,7 +14,9 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ResumeService } from '../core/services/resume.service';
 import { LanguageService } from '../core/services/language.service';
 import { ToastService } from '../core/services/toast.service';
-import { GeneratedResumeSummary, TranslateDocumentRequest, buildDownloadFilename } from '../core/models/api.models';
+import { GeneratedResumeSummary, TranslateDocumentRequest } from '../core/models/api.models';
+import { buildDownloadFilename } from '../core/utils/filename';
+import { FileDownloadService } from '../core/services/file-download.service';
 import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent } from '../shared/components/confirm-dialog/confirm-dialog.component';
@@ -45,6 +47,7 @@ export class ResumeHistoryComponent implements OnInit {
   private readonly resumeService = inject(ResumeService);
   readonly langService = inject(LanguageService);
   private readonly toast = inject(ToastService);
+  private readonly fileDownload = inject(FileDownloadService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
 
@@ -80,14 +83,10 @@ export class ResumeHistoryComponent implements OnInit {
   }
 
   download(item: GeneratedResumeSummary, format: 'docx' | 'pdf'): void {
-    this.resumeService.exportFile(item.id, format).subscribe({
-      next: (res) => {
-        const fallback = buildDownloadFilename('Candidate', item.companyName || item.jobTitle || item.title, format);
-        const name = this.resumeService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Downloaded ${name}`);
-        this.load(this.pageIndex());
-      },
-    });
+    const fallback = buildDownloadFilename('Candidate', item.companyName || item.jobTitle || item.title, format);
+    this.fileDownload
+      .download(this.resumeService.exportFile(item.id, format), fallback)
+      .subscribe(() => this.load(this.pageIndex()));
   }
 
   duplicate(item: GeneratedResumeSummary): void {

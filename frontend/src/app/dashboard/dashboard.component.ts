@@ -11,7 +11,9 @@ import { CoverLetterService } from '../core/services/cover-letter.service';
 import { LanguageService } from '../core/services/language.service';
 import { ToastService } from '../core/services/toast.service';
 import { AuthService } from '../core/services/auth.service';
-import { DashboardSummary, buildDownloadFilename } from '../core/models/api.models';
+import { DashboardSummary } from '../core/models/api.models';
+import { buildDownloadFilename } from '../core/utils/filename';
+import { FileDownloadService } from '../core/services/file-download.service';
 import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
 import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
 
@@ -39,6 +41,7 @@ export class DashboardComponent implements OnInit {
   private readonly resumeService = inject(ResumeService);
   private readonly coverLetterService = inject(CoverLetterService);
   private readonly toast = inject(ToastService);
+  private readonly fileDownload = inject(FileDownloadService);
 
   readonly loading = signal(true);
   readonly summary = signal<DashboardSummary | null>(null);
@@ -55,23 +58,13 @@ export class DashboardComponent implements OnInit {
   }
 
   download(resumeId: number, format: 'docx' | 'pdf', company: string, role: string): void {
-    this.resumeService.exportFile(resumeId, format).subscribe({
-      next: (res) => {
-        const fallback = buildDownloadFilename(this.auth.currentUser()?.fullName, company || role, format);
-        const saved = this.resumeService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Downloaded ${saved}`);
-      },
-    });
+    const fallback = buildDownloadFilename(this.auth.currentUser()?.fullName, company || role, format);
+    this.fileDownload.download(this.resumeService.exportFile(resumeId, format), fallback).subscribe();
   }
 
   downloadCoverLetter(coverLetterId: number, format: 'docx' | 'pdf', company: string, role: string): void {
-    this.coverLetterService.exportFile(coverLetterId, format).subscribe({
-      next: (res) => {
-        const fallback = buildDownloadFilename(this.auth.currentUser()?.fullName, company || role, format);
-        const saved = this.coverLetterService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Downloaded ${saved}`);
-      },
-    });
+    const fallback = buildDownloadFilename(this.auth.currentUser()?.fullName, company || role, format);
+    this.fileDownload.download(this.coverLetterService.exportFile(coverLetterId, format), fallback).subscribe();
   }
 
   goMaster(): void {

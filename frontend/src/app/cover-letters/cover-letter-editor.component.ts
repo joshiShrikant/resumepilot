@@ -24,8 +24,9 @@ import {
   PersonalDetails,
   ResumeTemplate,
   TranslateDocumentRequest,
-  buildDownloadFilename,
 } from '../core/models/api.models';
+import { buildDownloadFilename } from '../core/utils/filename';
+import { FileDownloadService } from '../core/services/file-download.service';
 import { CoverLetterPreviewComponent } from '../shared/components/cover-letter-preview/cover-letter-preview.component';
 import { TranslateDialogComponent } from '../shared/components/translate-dialog/translate-dialog.component';
 
@@ -77,6 +78,7 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
   private readonly userService = inject(UserService);
   private readonly dialog = inject(MatDialog);
   private readonly toast = inject(ToastService);
+  private readonly fileDownload = inject(FileDownloadService);
 
   readonly loading = signal(true);
   readonly saving = signal(false);
@@ -330,15 +332,15 @@ export class CoverLetterEditorComponent implements OnInit, OnDestroy {
   exportDoc(format: 'docx' | 'pdf'): void {
     const current = this.letter();
     if (!current) return;
-    this.coverLetterService.exportFile(current.id, format, current.activeVersionId).subscribe({
-      next: (res) => {
-        const rawName = this.draft.contactInfo?.fullName || current.contactInfo?.fullName;
-        const target = current.companyName || current.jobTitle || current.title;
-        const fallback = buildDownloadFilename(rawName, target, format);
-        const name = this.coverLetterService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Exported ${name}`);
-      },
-    });
+    const rawName = this.draft.contactInfo?.fullName || current.contactInfo?.fullName;
+    const target = current.companyName || current.jobTitle || current.title;
+    this.fileDownload
+      .download(
+        this.coverLetterService.exportFile(current.id, format, current.activeVersionId),
+        buildDownloadFilename(rawName, target, format),
+        'Exported'
+      )
+      .subscribe();
   }
 
   private configureAutosave(): void {

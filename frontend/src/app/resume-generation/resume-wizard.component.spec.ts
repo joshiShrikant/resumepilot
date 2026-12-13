@@ -116,7 +116,6 @@ describe('ResumeWizardComponent', () => {
       'evaluate',
       'exportFile',
       'listExports',
-      'triggerBlobDownload',
     ]);
     templateSpy = jasmine.createSpyObj('TemplateService', ['list']);
     masterSpy = jasmine.createSpyObj('MasterResumeService', ['listVersions', 'addSkills', 'addNotes']);

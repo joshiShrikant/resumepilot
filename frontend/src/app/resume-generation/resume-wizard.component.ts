@@ -25,8 +25,9 @@ import {
   MasterResumeVersionSummary,
   ResumeTemplate,
   SupportedLanguage,
-  buildDownloadFilename,
 } from '../core/models/api.models';
+import { buildDownloadFilename } from '../core/utils/filename';
+import { FileDownloadService } from '../core/services/file-download.service';
 import { AtsAnalysisPanelComponent } from '../ats-analysis/ats-analysis-panel/ats-analysis-panel.component';
 import { ResumeEditorComponent } from '../resume-editor/resume-editor.component';
 import { ResumePreviewComponent } from '../shared/components/resume-preview/resume-preview.component';
@@ -66,6 +67,7 @@ export class ResumeWizardComponent implements OnInit {
   private readonly masterService = inject(MasterResumeService);
   private readonly langService = inject(LanguageService);
   private readonly toast = inject(ToastService);
+  private readonly fileDownload = inject(FileDownloadService);
   private readonly dialog = inject(MatDialog);
 
   readonly busy = signal(false);
@@ -318,16 +320,18 @@ export class ResumeWizardComponent implements OnInit {
     const current = this.generatedResume();
     if (!current) return;
     this.busy.set(true);
-    this.resumeService.exportFile(current.id, format, current.activeVersionId).subscribe({
-      next: (res) => {
-        this.busy.set(false);
-        const fallback = this.getResumeFileName(format);
-        const name = this.resumeService.triggerBlobDownload(res, fallback);
-        this.toast.success(`Downloaded ${name}`);
-        this.loadExports(current.id);
-      },
-      error: () => this.busy.set(false),
-    });
+    this.fileDownload
+      .download(
+        this.resumeService.exportFile(current.id, format, current.activeVersionId),
+        this.getResumeFileName(format)
+      )
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.loadExports(current.id);
+        },
+        error: () => this.busy.set(false),
+      });
   }
 
   getResumeFileName(format: 'docx' | 'pdf'): string {
