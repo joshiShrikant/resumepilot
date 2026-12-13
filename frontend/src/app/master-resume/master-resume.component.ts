@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { switchMap, tap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -63,6 +64,7 @@ export class MasterResumeComponent implements OnInit {
   private readonly confirmService = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly loading = signal(true);
   readonly uploading = signal(false);
@@ -503,7 +505,7 @@ export class MasterResumeComponent implements OnInit {
 
   private wireCurrentEndDateToggle(group: FormGroup): void {
     const endCtrl = group.get('endDate');
-    group.get('current')?.valueChanges.subscribe((checked) => {
+    group.get('current')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((checked) => {
       if (!endCtrl) return;
       if (checked) {
         endCtrl.clearValidators();
