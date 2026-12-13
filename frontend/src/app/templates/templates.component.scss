@@ -105,18 +105,6 @@
   min-height: 300px;
   text-align: center;
 }
-@media (max-width: 900px) {
-  .templates-split-container {
-    grid-template-columns: 1fr;
-  }
-  .templates-stack {
-    max-height: 300px;
-  }
-  .templates-preview-area {
-    position: static;
-    max-height: none;
-  }
-}
 .tpl-card {
   cursor: pointer;
   border: 2px solid #e2e8f0;
@@ -139,35 +127,16 @@
     font-size: 1.05rem;
   }
 }
-.creator-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.color-field {
-  border: 1px solid rgba(0, 0, 0, 0.23);
-  border-radius: 4px;
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: #fff;
-  margin-bottom: 22px;
-  label {
-    font-size: 0.75rem;
-    color: #64748b;
+
+@media (max-width: 900px) {
+  .templates-split-container {
+    grid-template-columns: 1fr;
   }
-}
-.color-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  input[type='color'] {
-    width: 36px;
-    height: 28px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    padding: 0;
+  .templates-stack {
+    max-height: 300px;
+  }
+  .templates-preview-area {
+    position: static;
+    max-height: none;
   }
 }

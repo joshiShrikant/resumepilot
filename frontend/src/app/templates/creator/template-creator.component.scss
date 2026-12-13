@@ -1,0 +1,41 @@
+.tpl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  strong {
+    font-size: 1.05rem;
+  }
+}
+.creator-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.color-field {
+  border: 1px solid rgba(0, 0, 0, 0.23);
+  border-radius: 4px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fff;
+  margin-bottom: 22px;
+  label {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+}
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  input[type='color'] {
+    width: 36px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+}
