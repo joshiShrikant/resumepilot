@@ -1,19 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { switchMap } from 'rxjs';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { PageEvent } from '@angular/material/paginator';
 import { AutoApplyService } from '../core/services/auto-apply.service';
 import { JobService } from '../core/services/job.service';
 import { ResumeService } from '../core/services/resume.service';
@@ -31,30 +23,27 @@ import {
 } from '../core/models/api.models';
 import { buildDownloadFilename } from '../core/utils/filename';
 import { FileDownloadService } from '../core/services/file-download.service';
-import { AtsScoreBadgeComponent } from '../shared/components/ats-score-badge/ats-score-badge.component';
 import { ConfirmService } from '../core/services/confirm.service';
-import { EmptyStateComponent } from '../shared/components/empty-state/empty-state.component';
+import { copyToClipboard, emptyLaunchpadForm } from './auto-apply.utils';
+import { LaunchpadFormComponent } from './parts/launchpad-form.component';
+import { ReviewDeskComponent } from './parts/review-desk.component';
+import { ApplicationTrackerComponent } from './parts/application-tracker.component';
+import { ProfileDefaultsComponent } from './parts/profile-defaults.component';
+import { ExtensionSetupComponent } from './parts/extension-setup.component';
 
 @Component({
   selector: 'app-auto-apply',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    RouterModule,
     MatButtonModule,
     MatIconModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatCheckboxModule,
-    MatSlideToggleModule,
     MatTabsModule,
     MatProgressBarModule,
-    MatPaginatorModule,
-    MatTooltipModule,
-    AtsScoreBadgeComponent,
-    EmptyStateComponent,
+    LaunchpadFormComponent,
+    ReviewDeskComponent,
+    ApplicationTrackerComponent,
+    ProfileDefaultsComponent,
+    ExtensionSetupComponent,
   ],
   templateUrl: './auto-apply.component.html',
   styleUrl: './auto-apply.component.scss',
@@ -105,20 +94,7 @@ export class AutoApplyComponent implements OnInit {
   newQuestionInput = '';
   notesInput = '';
 
-  formState = {
-    jobDescriptionId: null as number | null,
-    sourceUrl: '',
-    applyUrl: '',
-    companyName: '',
-    jobTitle: '',
-    jobLocation: '',
-    employmentType: '',
-    descriptionText: '',
-    templateId: null as number | null,
-    targetLanguage: 'en',
-    includeCoverLetter: true,
-    reuseExistingResume: true,
-  };
+  formState = emptyLaunchpadForm();
 
   profileState: AutoApplyProfile = {
     workAuthorization: '',
@@ -351,10 +327,6 @@ export class AutoApplyComponent implements OnInit {
     });
   }
 
-  addProfileQaPair(): void {
-    this.profileState.customQaPairs.push({ question: '', answer: '' });
-  }
-
   loadApplications(page: number): void {
     this.loadingList.set(true);
     this.pageIndex.set(page);
@@ -413,58 +385,11 @@ export class AutoApplyComponent implements OnInit {
   }
 
   copyText(label: string, value: string): void {
-    if (!value) return;
-    navigator.clipboard?.writeText(value).then(
-      () => this.toast.success(`Copied ${label}`),
-      () => this.toast.info(`Copy ${label}: ${value}`)
-    );
-  }
-
-  quickCopyEntries(cand: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-    linkedinUrl: string;
-    githubUrl: string;
-    portfolioUrl: string;
-    location: string;
-    workAuthorization: string;
-    noticePeriod: string;
-    salaryExpectation: string;
-    currentCompany: string;
-  }): { label: string; value: string }[] {
-    return [
-      { label: 'First Name', value: cand.firstName },
-      { label: 'Last Name', value: cand.lastName },
-      { label: 'Email', value: cand.email },
-      { label: 'Phone', value: cand.phone },
-      { label: 'Location', value: cand.location },
-      { label: 'LinkedIn', value: cand.linkedinUrl },
-      { label: 'GitHub', value: cand.githubUrl },
-      { label: 'Portfolio', value: cand.portfolioUrl },
-      { label: 'Current Company', value: cand.currentCompany },
-      { label: 'Work Auth', value: cand.workAuthorization },
-      { label: 'Notice Period', value: cand.noticePeriod },
-      { label: 'Salary', value: cand.salaryExpectation },
-    ];
+    copyToClipboard(this.toast, label, value);
   }
 
   resetForm(): void {
-    this.formState = {
-      jobDescriptionId: null,
-      sourceUrl: '',
-      applyUrl: '',
-      companyName: '',
-      jobTitle: '',
-      jobLocation: '',
-      employmentType: '',
-      descriptionText: '',
-      templateId: null,
-      targetLanguage: 'en',
-      includeCoverLetter: true,
-      reuseExistingResume: true,
-    };
+    this.formState = emptyLaunchpadForm();
     this.screeningQuestionsInput = '';
     this.detectedPlatform.set('');
     this.scrapeStatus.set('');

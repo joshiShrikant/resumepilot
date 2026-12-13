@@ -1,0 +1,120 @@
+<section class="rp-card launchpad-card">
+  <div class="section-head">
+    <h2>1. Job URL &amp; Packet Setup</h2>
+    @if (detectedPlatform()) {
+      <span class="rp-chip chip-accent">{{ detectedPlatform() }}</span>
+    }
+  </div>
+
+  <div class="url-row">
+    <mat-form-field appearance="outline" style="flex:1;">
+      <mat-label>Job Posting URL or Direct Apply Link</mat-label>
+      <input
+        matInput
+        [(ngModel)]="form.sourceUrl"
+        placeholder="https://boards.greenhouse.io/company/jobs/12345"
+        (keyup.enter)="inspect.emit()">
+    </mat-form-field>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="inspect.emit()"
+      [disabled]="inspecting() || !form.sourceUrl.trim()"
+      style="height:52px;">
+      <mat-icon>travel_explore</mat-icon>
+      <span>{{ inspecting() ? 'Inspecting...' : 'Inspect URL' }}</span>
+    </button>
+  </div>
+
+  @if (scrapeStatus()) {
+    <div
+      class="scrape-banner"
+      [class.blocked]="scrapeStatus() === 'BLOCKED' || scrapeStatus() === 'PARTIAL'"
+      [class.ok]="scrapeStatus() === 'SCRAPED' || scrapeStatus() === 'TAB_CAPTURED'">
+      <mat-icon>{{ scrapeStatus() === 'SCRAPED' || scrapeStatus() === 'TAB_CAPTURED' ? 'check_circle' : 'info' }}</mat-icon>
+      <div>
+        <strong>{{ scrapeStatus() }}</strong>: {{ scrapeMessage() }}
+        @if (coPilotSupportNote()) {
+          <div style="font-size:0.78rem;opacity:0.9;margin-top:2px;">{{ coPilotSupportNote() }}</div>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="rp-grid-2 compact-grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Company Name</mat-label>
+      <input matInput [(ngModel)]="form.companyName" placeholder="e.g. Stripe">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Job Title</mat-label>
+      <input matInput [(ngModel)]="form.jobTitle" placeholder="e.g. Senior Java Engineer">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Location</mat-label>
+      <input matInput [(ngModel)]="form.jobLocation" placeholder="e.g. Berlin / Remote">
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Apply Form URL</mat-label>
+      <input matInput [(ngModel)]="form.applyUrl" placeholder="Auto-detected apply link">
+    </mat-form-field>
+  </div>
+
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Job Description Text (auto-scraped when open, or paste manually)</mat-label>
+    <textarea
+      matInput
+      rows="5"
+      [(ngModel)]="form.descriptionText"
+      placeholder="Paste full JD text if the company career page blocks server fetch or requires login..."></textarea>
+  </mat-form-field>
+
+  <div class="rp-grid-2 compact-grid">
+    <mat-form-field appearance="outline">
+      <mat-label>Resume Template</mat-label>
+      <mat-select [(ngModel)]="form.templateId">
+        <mat-option [value]="null">Default Account Template</mat-option>
+        @for (tpl of templates(); track tpl.id) {
+          <mat-option [value]="tpl.id">{{ tpl.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Document Language</mat-label>
+      <mat-select [(ngModel)]="form.targetLanguage">
+        @for (lang of languages(); track lang.code) {
+          <mat-option [value]="lang.code">{{ lang.englishName }} ({{ lang.nativeName }})</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <mat-form-field appearance="outline" class="full-width">
+    <mat-label>Known Screening Questions (optional, one per line)</mat-label>
+    <textarea
+      matInput
+      rows="2"
+      [(ngModel)]="screeningQuestions"
+      placeholder="Why do you want to work here?&#10;What is your notice period and visa status?"></textarea>
+  </mat-form-field>
+
+  <div class="toggles-bar">
+    <mat-checkbox [(ngModel)]="form.includeCoverLetter">Generate Cover Letter PDF</mat-checkbox>
+    <mat-checkbox [(ngModel)]="form.reuseExistingResume">Reuse existing tailored CV if present</mat-checkbox>
+  </div>
+
+  <div class="prepare-footer">
+    <button mat-stroked-button type="button" (click)="reset.emit()">Clear</button>
+    <button
+      mat-flat-button
+      color="primary"
+      type="button"
+      (click)="prepare.emit()"
+      [disabled]="preparing()">
+      <mat-icon>auto_awesome</mat-icon>
+      <span>{{ preparing() ? 'Tailoring & Preparing Packet...' : '2. Prepare Auto-Apply Packet' }}</span>
+    </button>
+  </div>
+</section>

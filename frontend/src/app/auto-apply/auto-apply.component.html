@@ -57,548 +57,68 @@
     <mat-tab label="Co-Pilot Launchpad">
       <div class="copilot-split">
         <!-- Left Pane: Step 1 & Step 2 -->
-        <section class="rp-card launchpad-card">
-          <div class="section-head">
-            <h2>1. Job URL &amp; Packet Setup</h2>
-            @if (detectedPlatform()) {
-              <span class="rp-chip chip-accent">{{ detectedPlatform() }}</span>
-            }
-          </div>
-
-          <div class="url-row">
-            <mat-form-field appearance="outline" style="flex:1;">
-              <mat-label>Job Posting URL or Direct Apply Link</mat-label>
-              <input
-                matInput
-                [(ngModel)]="formState.sourceUrl"
-                placeholder="https://boards.greenhouse.io/company/jobs/12345"
-                (keyup.enter)="inspectJobUrl()">
-            </mat-form-field>
-            <button
-              mat-flat-button
-              color="primary"
-              type="button"
-              (click)="inspectJobUrl()"
-              [disabled]="inspecting() || !formState.sourceUrl.trim()"
-              style="height:52px;">
-              <mat-icon>travel_explore</mat-icon>
-              <span>{{ inspecting() ? 'Inspecting...' : 'Inspect URL' }}</span>
-            </button>
-          </div>
-
-          @if (scrapeStatus()) {
-            <div
-              class="scrape-banner"
-              [class.blocked]="scrapeStatus() === 'BLOCKED' || scrapeStatus() === 'PARTIAL'"
-              [class.ok]="scrapeStatus() === 'SCRAPED' || scrapeStatus() === 'TAB_CAPTURED'">
-              <mat-icon>{{ scrapeStatus() === 'SCRAPED' || scrapeStatus() === 'TAB_CAPTURED' ? 'check_circle' : 'info' }}</mat-icon>
-              <div>
-                <strong>{{ scrapeStatus() }}</strong>: {{ scrapeMessage() }}
-                @if (coPilotSupportNote()) {
-                  <div style="font-size:0.78rem;opacity:0.9;margin-top:2px;">{{ coPilotSupportNote() }}</div>
-                }
-              </div>
-            </div>
-          }
-
-          <div class="rp-grid-2 compact-grid">
-            <mat-form-field appearance="outline">
-              <mat-label>Company Name</mat-label>
-              <input matInput [(ngModel)]="formState.companyName" placeholder="e.g. Stripe">
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Job Title</mat-label>
-              <input matInput [(ngModel)]="formState.jobTitle" placeholder="e.g. Senior Java Engineer">
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Location</mat-label>
-              <input matInput [(ngModel)]="formState.jobLocation" placeholder="e.g. Berlin / Remote">
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Apply Form URL</mat-label>
-              <input matInput [(ngModel)]="formState.applyUrl" placeholder="Auto-detected apply link">
-            </mat-form-field>
-          </div>
-
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Job Description Text (auto-scraped when open, or paste manually)</mat-label>
-            <textarea
-              matInput
-              rows="5"
-              [(ngModel)]="formState.descriptionText"
-              placeholder="Paste full JD text if the company career page blocks server fetch or requires login..."></textarea>
-          </mat-form-field>
-
-          <div class="rp-grid-2 compact-grid">
-            <mat-form-field appearance="outline">
-              <mat-label>Resume Template</mat-label>
-              <mat-select [(ngModel)]="formState.templateId">
-                <mat-option [value]="null">Default Account Template</mat-option>
-                @for (tpl of templates(); track tpl.id) {
-                  <mat-option [value]="tpl.id">{{ tpl.name }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline">
-              <mat-label>Document Language</mat-label>
-              <mat-select [(ngModel)]="formState.targetLanguage">
-                @for (lang of langService.languages(); track lang.code) {
-                  <mat-option [value]="lang.code">{{ lang.englishName }} ({{ lang.nativeName }})</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-
-          <mat-form-field appearance="outline" class="full-width">
-            <mat-label>Known Screening Questions (optional, one per line)</mat-label>
-            <textarea
-              matInput
-              rows="2"
-              [(ngModel)]="screeningQuestionsInput"
-              placeholder="Why do you want to work here?&#10;What is your notice period and visa status?"></textarea>
-          </mat-form-field>
-
-          <div class="toggles-bar">
-            <mat-checkbox [(ngModel)]="formState.includeCoverLetter">Generate Cover Letter PDF</mat-checkbox>
-            <mat-checkbox [(ngModel)]="formState.reuseExistingResume">Reuse existing tailored CV if present</mat-checkbox>
-          </div>
-
-          <div class="prepare-footer">
-            <button mat-stroked-button type="button" (click)="resetForm()">Clear</button>
-            <button
-              mat-flat-button
-              color="primary"
-              type="button"
-              (click)="preparePacket()"
-              [disabled]="preparing()">
-              <mat-icon>auto_awesome</mat-icon>
-              <span>{{ preparing() ? 'Tailoring & Preparing Packet...' : '2. Prepare Auto-Apply Packet' }}</span>
-            </button>
-          </div>
-        </section>
+        <app-launchpad-form
+          [form]="formState"
+          [(screeningQuestions)]="screeningQuestionsInput"
+          [templates]="templates()"
+          [languages]="langService.languages()"
+          [detectedPlatform]="detectedPlatform()"
+          [scrapeStatus]="scrapeStatus()"
+          [scrapeMessage]="scrapeMessage()"
+          [coPilotSupportNote]="coPilotSupportNote()"
+          [inspecting]="inspecting()"
+          [preparing]="preparing()"
+          (inspect)="inspectJobUrl()"
+          (prepare)="preparePacket()"
+          (reset)="resetForm()" />
 
         <!-- Right Pane: Co-Pilot Review & Launch Desk -->
-        <section class="rp-card review-card">
-          @if (!activeApp()) {
-            <div class="onboarding-box">
-              <mat-icon class="hero-icon">rocket_launch</mat-icon>
-              <h2>Ready to Launch Auto-Apply Co-Pilot</h2>
-              <p class="rp-muted">
-                Inspect a job URL on the left (or open any saved job from <strong>Job Applications</strong>) and click <strong>Prepare Auto-Apply Packet</strong>.
-              </p>
-              <ol class="steps-list">
-                <li><strong>Auto-Scrape &amp; Detect ATS:</strong> Extracts JD &amp; apply URL from Greenhouse, Lever, Ashby, SmartRecruiters, Workday, or custom pages.</li>
-                <li><strong>Auto-Tailor Packet:</strong> Generates truthful tailored Resume PDF + Cover Letter PDF from your Master Resume.</li>
-                <li><strong>Fill in Your Real Browser:</strong> Click <strong>Open Apply Form</strong>, run the Chrome Co-Pilot extension to auto-fill &amp; attach PDFs, solve any CAPTCHA/OTP, and click <strong>Submit</strong>.</li>
-              </ol>
-            </div>
-          } @else {
-            <div class="section-head">
-              <div>
-                <h2 style="margin:0;">{{ activeApp()!.companyName }} — {{ activeApp()!.jobTitle }}</h2>
-                <div class="rp-muted" style="font-size:0.8rem;margin-top:2px;">
-                  ATS: <strong>{{ activeApp()!.atsPlatform }}</strong> &middot;
-                  Status: <strong>{{ activeApp()!.status }}</strong>
-                  @if (activeApp()!.fieldsDetectedCount > 0) {
-                    &middot; Filled {{ activeApp()!.fieldsFilledCount }}/{{ activeApp()!.fieldsDetectedCount }} fields
-                  }
-                </div>
-              </div>
-              @if (activeApp()!.estimatedAtsScore != null) {
-                <app-ats-score-badge [score]="activeApp()!.estimatedAtsScore!"></app-ats-score-badge>
-              }
-            </div>
-
-            <!-- Action Launch Strip -->
-            <div class="launch-strip">
-              <button mat-flat-button color="primary" type="button" (click)="openApplyFormInBrowser(activeApp()!)">
-                <mat-icon>open_in_new</mat-icon>
-                <span>Open Apply Form &amp; Launch Co-Pilot</span>
-              </button>
-              <button
-                mat-flat-button
-                style="background:#16a34a;color:#fff;"
-                type="button"
-                (click)="setAppStatus(activeApp()!.id, 'APPLIED')">
-                <mat-icon>check_circle</mat-icon>
-                <span>Mark Applied</span>
-              </button>
-              <button
-                mat-stroked-button
-                type="button"
-                (click)="setAppStatus(activeApp()!.id, 'NEEDS_MANUAL_ACTION')">
-                <mat-icon>flag</mat-icon>
-                <span>Needs Action</span>
-              </button>
-            </div>
-
-            <!-- Prepared Documents -->
-            @if (activeApp()!.fillPayload?.documents; as docs) {
-              <div class="sub-panel">
-                <h3>Tailored Documents Ready for Upload</h3>
-                <div class="doc-row">
-                  <div>
-                    <strong>Resume:</strong> {{ docs.resumeFilename || 'Tailored Resume' }}
-                  </div>
-                  <div class="rp-actions-row">
-                    @if (docs.resumeId) {
-                      <a mat-button [routerLink]="['/editor', docs.resumeId]">Edit CV</a>
-                      <button mat-stroked-button type="button" (click)="downloadResume(docs.resumeId!, 'pdf', activeApp()!)">
-                        <mat-icon>picture_as_pdf</mat-icon> PDF
-                      </button>
-                      <button mat-stroked-button type="button" (click)="downloadResume(docs.resumeId!, 'docx', activeApp()!)">
-                        <mat-icon>description</mat-icon> DOCX
-                      </button>
-                    }
-                  </div>
-                </div>
-                @if (docs.coverLetterId) {
-                  <div class="doc-row">
-                    <div>
-                      <strong>Cover Letter:</strong> {{ docs.coverLetterFilename || 'Cover Letter' }}
-                    </div>
-                    <div class="rp-actions-row">
-                      <a mat-button [routerLink]="['/cover-letters', docs.coverLetterId]">Edit Letter</a>
-                      <button mat-stroked-button type="button" (click)="downloadCover(docs.coverLetterId!, 'pdf', activeApp()!)">
-                        <mat-icon>picture_as_pdf</mat-icon> PDF
-                      </button>
-                    </div>
-                  </div>
-                }
-              </div>
-            }
-
-            <!-- 1-Click Copy Quick Fill Matrix -->
-            @if (activeApp()!.fillPayload?.candidate; as cand) {
-              <div class="sub-panel">
-                <div class="section-head" style="margin-bottom:6px;">
-                  <h3 style="margin:0;">Quick-Fill Candidate Fields (1-Click Copy Fallback)</h3>
-                </div>
-                <div class="copy-grid">
-                  @for (entry of quickCopyEntries(cand); track entry.label) {
-                    @if (entry.value) {
-                      <div class="copy-chip" (click)="copyText(entry.label, entry.value)" matTooltip="Click to copy">
-                        <span class="copy-lbl">{{ entry.label }}:</span>
-                        <span class="copy-val">{{ entry.value }}</span>
-                        <mat-icon>content_copy</mat-icon>
-                      </div>
-                    }
-                  }
-                </div>
-              </div>
-            }
-
-            <!-- AI Screening Questions Drafter -->
-            <div class="sub-panel">
-              <h3>AI Screening Questions Assistant</h3>
-              <div class="url-row" style="margin-bottom:8px;">
-                <mat-form-field appearance="outline" style="flex:1;">
-                  <mat-label>Paste an employer application question to draft an answer</mat-label>
-                  <input
-                    matInput
-                    [(ngModel)]="newQuestionInput"
-                    placeholder="e.g. Describe a distributed backend system you architected..."
-                    (keyup.enter)="draftExtraQuestion()">
-                </mat-form-field>
-                <button
-                  mat-stroked-button
-                  color="primary"
-                  type="button"
-                  (click)="draftExtraQuestion()"
-                  [disabled]="answering() || !newQuestionInput.trim()"
-                  style="height:52px;">
-                  <mat-icon>psychology</mat-icon>
-                  <span>{{ answering() ? 'Drafting...' : 'Draft AI Answer' }}</span>
-                </button>
-              </div>
-
-              @if (editableQa().length > 0) {
-                <div class="qa-list">
-                  @for (qa of editableQa(); track qa.question; let i = $index) {
-                    <div class="qa-item">
-                      <div class="qa-head">
-                        <strong>{{ qa.question }}</strong>
-                        <div class="rp-actions-row">
-                          <span
-                            class="rp-chip"
-                            [class.chip-match]="qa.confidence === 'HIGH'"
-                            [class.chip-partial]="qa.confidence !== 'HIGH'">
-                            {{ qa.confidence }} &middot; {{ qa.sourceBasis }}
-                          </span>
-                          <button mat-icon-button type="button" (click)="copyText('Answer', qa.answer)" matTooltip="Copy answer">
-                            <mat-icon>content_copy</mat-icon>
-                          </button>
-                        </div>
-                      </div>
-                      <textarea
-                        class="qa-textarea"
-                        rows="2"
-                        [(ngModel)]="qa.answer"></textarea>
-                    </div>
-                  }
-                </div>
-                <div style="display:flex;justify-content:flex-end;margin-top:8px;">
-                  <button mat-stroked-button color="primary" type="button" (click)="saveEditedQa()" [disabled]="answering()">
-                    <mat-icon>save</mat-icon> Save Reviewed Answers
-                  </button>
-                </div>
-              }
-            </div>
-
-            <!-- Application Notes -->
-            <div class="notes-bar">
-              <mat-form-field appearance="outline" style="flex:1;">
-                <mat-label>Co-Pilot Review / Submission Notes</mat-label>
-                <input matInput [(ngModel)]="notesInput" placeholder="e.g. Solved Workday login + uploaded CV manually">
-              </mat-form-field>
-              <button mat-stroked-button type="button" (click)="saveNotes()" style="height:52px;">Save Note</button>
-            </div>
-          }
-        </section>
+        <app-review-desk
+          [app]="activeApp()"
+          [answers]="editableQa()"
+          [answering]="answering()"
+          [(newQuestion)]="newQuestionInput"
+          [(notes)]="notesInput"
+          (openForm)="openApplyFormInBrowser(activeApp()!)"
+          (setStatus)="setAppStatus(activeApp()!.id, $event)"
+          (downloadResume)="downloadResume($event.id, $event.format, activeApp()!)"
+          (downloadCover)="downloadCover($event.id, $event.format, activeApp()!)"
+          (draftQuestion)="draftExtraQuestion()"
+          (saveQa)="saveEditedQa()"
+          (saveNotes)="saveNotes()" />
       </div>
     </mat-tab>
 
     <!-- TAB 1: Queue & Tracker -->
     <mat-tab [label]="'Application Tracker (' + totalElements() + ')'">
-      <div class="rp-card" style="margin-top:14px;">
-        <div class="filters-bar">
-          <mat-form-field appearance="outline" style="flex:1;min-width:220px;">
-            <mat-label>Search company, job title, or ATS platform</mat-label>
-            <input matInput [(ngModel)]="searchQuery" (keyup.enter)="loadApplications(0)">
-            <button mat-icon-button matSuffix type="button" (click)="loadApplications(0)">
-              <mat-icon>search</mat-icon>
-            </button>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline" style="width:220px;">
-            <mat-label>Co-Pilot Status</mat-label>
-            <mat-select [(ngModel)]="statusFilter" (selectionChange)="loadApplications(0)">
-              <mat-option value="">All Statuses</mat-option>
-              <mat-option value="READY_TO_APPLY">Ready to Apply</mat-option>
-              <mat-option value="IN_BROWSER_REVIEW">In Browser Review</mat-option>
-              <mat-option value="APPLIED">Applied</mat-option>
-              <mat-option value="NEEDS_MANUAL_ACTION">Needs Manual Action</mat-option>
-              <mat-option value="FAILED">Failed</mat-option>
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        @if (applications().length === 0) {
-          <app-empty-state
-            icon="rocket_launch"
-            title="No Auto-Apply packets prepared yet"
-            description="Paste a job URL on the Co-Pilot Launchpad tab to scrape the JD, tailor your CV + cover letter, and generate auto-fill data."
-            actionLabel="Go to Launchpad"
-            (action)="activeTab.set(0)">
-          </app-empty-state>
-        } @else {
-          <div class="tracker-list">
-            @for (item of applications(); track item.id) {
-              <article class="tracker-row">
-                <div class="tracker-info">
-                  <div class="tracker-top">
-                    <strong>{{ item.companyName }} — {{ item.jobTitle }}</strong>
-                    <span class="rp-chip chip-accent">{{ item.atsPlatform }}</span>
-                    <span
-                      class="rp-chip"
-                      [class.chip-match]="item.status === 'APPLIED'"
-                      [class.chip-partial]="item.status === 'IN_BROWSER_REVIEW' || item.status === 'NEEDS_MANUAL_ACTION'">
-                      {{ item.status }}
-                    </span>
-                    @if (item.estimatedAtsScore != null) {
-                      <app-ats-score-badge [score]="item.estimatedAtsScore"></app-ats-score-badge>
-                    }
-                  </div>
-                  <div class="rp-muted" style="font-size:0.82rem;margin-top:4px;">
-                    @if (item.jobLocation) { {{ item.jobLocation }} &middot; }
-                    Scrape: {{ item.scrapeStatus }} &middot;
-                    @if (item.fieldsDetectedCount > 0) {
-                      Auto-filled {{ item.fieldsFilledCount }}/{{ item.fieldsDetectedCount }} fields &middot;
-                    }
-                    @if (item.appliedAt) {
-                      Applied {{ item.appliedAt | date:'medium' }}
-                    } @else {
-                      Updated {{ item.updatedAt | date:'medium' }}
-                    }
-                  </div>
-                </div>
-
-                <div class="rp-actions-row">
-                  <button mat-stroked-button type="button" (click)="selectIntoLaunchpad(item)">
-                    <mat-icon>tune</mat-icon> Review Packet
-                  </button>
-                  <button mat-stroked-button type="button" (click)="openApplyFormInBrowser(item)">
-                    <mat-icon>open_in_new</mat-icon> Open Form
-                  </button>
-                  @if (item.status !== 'APPLIED') {
-                    <button mat-flat-button color="primary" type="button" (click)="setAppStatus(item.id, 'APPLIED')">
-                      <mat-icon>check</mat-icon> Applied
-                    </button>
-                  }
-                  <button mat-icon-button color="warn" type="button" (click)="deleteApp(item)" matTooltip="Delete">
-                    <mat-icon>delete_outline</mat-icon>
-                  </button>
-                </div>
-              </article>
-            }
-          </div>
-
-          <mat-paginator
-            [length]="totalElements()"
-            [pageSize]="pageSize"
-            [pageIndex]="pageIndex()"
-            (page)="onPage($event)">
-          </mat-paginator>
-        }
-      </div>
+      <app-application-tracker
+        [items]="applications()"
+        [total]="totalElements()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize"
+        [(search)]="searchQuery"
+        [(status)]="statusFilter"
+        (refresh)="loadApplications(0)"
+        (page)="onPage($event)"
+        (goToLaunchpad)="activeTab.set(0)"
+        (review)="selectIntoLaunchpad($event)"
+        (openForm)="openApplyFormInBrowser($event)"
+        (markApplied)="setAppStatus($event.id, 'APPLIED')"
+        (remove)="deleteApp($event)" />
     </mat-tab>
 
     <!-- TAB 2: Applicant Auto-Fill Defaults -->
     <mat-tab label="Applicant Auto-Fill Defaults">
-      <section class="rp-card" style="margin-top:14px;">
-        <div class="section-head">
-          <div>
-            <h2>Reusable Candidate Application Defaults</h2>
-            <p class="rp-muted" style="margin:2px 0 0;font-size:0.85rem;">
-              Saved once here so Co-Pilot fills sponsorship, notice period, salary expectations, and location truthfully without guessing.
-            </p>
-          </div>
-          <button mat-flat-button color="primary" type="button" (click)="saveProfileDefaults()" [disabled]="savingProfile()">
-            <mat-icon>save</mat-icon>
-            <span>{{ savingProfile() ? 'Saving...' : 'Save Defaults' }}</span>
-          </button>
-        </div>
-
-        <div class="rp-grid-3 compact-grid">
-          <mat-form-field appearance="outline">
-            <mat-label>Work Authorization</mat-label>
-            <input matInput [(ngModel)]="profileState.workAuthorization" placeholder="e.g. Authorized in EU / US Citizen">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Notice Period / Availability</mat-label>
-            <input matInput [(ngModel)]="profileState.noticePeriod" placeholder="e.g. Immediate / 1 month / 2 weeks">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Salary Expectation</mat-label>
-            <input matInput [(ngModel)]="profileState.salaryExpectation" placeholder="e.g. 95,000 EUR / Negotiable">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Years of Experience</mat-label>
-            <input matInput [(ngModel)]="profileState.yearsExperience" placeholder="e.g. 6+">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Current Company</mat-label>
-            <input matInput [(ngModel)]="profileState.currentCompany">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Current Job Title</mat-label>
-            <input matInput [(ngModel)]="profileState.currentTitle">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>City</mat-label>
-            <input matInput [(ngModel)]="profileState.city">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Country</mat-label>
-            <input matInput [(ngModel)]="profileState.country">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>Remote Preference</mat-label>
-            <input matInput [(ngModel)]="profileState.remotePreference" placeholder="Remote / Hybrid / On-site">
-          </mat-form-field>
-        </div>
-
-        <div class="toggles-bar" style="margin:6px 0 14px;">
-          <mat-slide-toggle [(ngModel)]="profileState.requiresSponsorship">Requires Visa Sponsorship</mat-slide-toggle>
-          <mat-slide-toggle [(ngModel)]="profileState.willingToRelocate">Willing to Relocate</mat-slide-toggle>
-        </div>
-
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Default Note to Hiring Manager (Additional Information field fallback)</mat-label>
-          <textarea matInput rows="2" [(ngModel)]="profileState.defaultCoverNote"></textarea>
-        </mat-form-field>
-
-        <div class="section-head" style="margin-top:12px;">
-          <h3 style="margin:0;">Saved Custom Question Answers</h3>
-          <button mat-stroked-button type="button" (click)="addProfileQaPair()">
-            <mat-icon>add</mat-icon> Add Q&amp;A Rule
-          </button>
-        </div>
-
-        @for (pair of profileState.customQaPairs; track $index; let i = $index) {
-          <div class="qa-pair-row">
-            <mat-form-field appearance="outline" style="flex:1;">
-              <mat-label>Question Keyword / Text</mat-label>
-              <input matInput [(ngModel)]="pair.question" placeholder="e.g. German proficiency level">
-            </mat-form-field>
-            <mat-form-field appearance="outline" style="flex:1;">
-              <mat-label>Prepared Answer</mat-label>
-              <input matInput [(ngModel)]="pair.answer" placeholder="e.g. B1 Intermediate, actively studying B2">
-            </mat-form-field>
-            <button mat-icon-button color="warn" type="button" (click)="profileState.customQaPairs.splice(i, 1)">
-              <mat-icon>delete</mat-icon>
-            </button>
-          </div>
-        }
-      </section>
+      <app-profile-defaults [profile]="profileState" [saving]="savingProfile()" (save)="saveProfileDefaults()" />
     </mat-tab>
 
     <!-- TAB 3: Chrome Co-Pilot Extension Setup -->
     <mat-tab label="Chrome Co-Pilot Setup">
-      <section class="rp-card" style="margin-top:14px;">
-        <div class="section-head">
-          <div>
-            <h2>Install Browser Co-Pilot Extension (Chrome / Edge / Brave)</h2>
-            <p class="rp-muted" style="margin:2px 0 0;font-size:0.86rem;">
-              Auto-filling forms and uploading PDF files on external websites (Greenhouse, Lever, Workday, Ashby) requires our lightweight Chrome Extension running in your own signed-in browser.
-            </p>
-          </div>
-        </div>
-
-        <div class="ext-steps-grid">
-          <div class="ext-step-card">
-            <div class="step-num">1</div>
-            <h3>Download &amp; Unzip</h3>
-            <p class="rp-muted">Download the packaged extension ZIP directly from ResumePilot and extract the folder on your computer.</p>
-            <button mat-flat-button color="primary" type="button" (click)="downloadExtension()">
-              <mat-icon>download</mat-icon> Download Extension ZIP
-            </button>
-          </div>
-
-          <div class="ext-step-card">
-            <div class="step-num">2</div>
-            <h3>Load in Chrome</h3>
-            <p class="rp-muted">
-              Open <code>chrome://extensions</code> → enable <strong>Developer mode</strong> → click <strong>Load unpacked</strong> → select the extracted folder.
-            </p>
-          </div>
-
-          <div class="ext-step-card">
-            <div class="step-num">3</div>
-            <h3>Sync Active Session</h3>
-            <p class="rp-muted">Click below once after loading the extension so it securely authenticates with your ResumePilot backend.</p>
-            <button mat-stroked-button color="primary" type="button" (click)="syncExtension()">
-              <mat-icon>sync</mat-icon> Sync Active Session
-            </button>
-          </div>
-        </div>
-
-        <div class="token-fallback-box">
-          <div style="font-size:0.85rem;font-weight:600;margin-bottom:4px;">Manual Token Fallback (if auto-sync is blocked)</div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input
-              type="password"
-              readonly
-              [value]="currentToken()"
-              class="token-readonly-input"
-              aria-label="Session token">
-            <button mat-stroked-button type="button" (click)="copyText('Access Token', currentToken())">
-              <mat-icon>content_copy</mat-icon> Copy Token
-            </button>
-          </div>
-        </div>
-      </section>
+      <app-extension-setup
+        [token]="currentToken()"
+        (download)="downloadExtension()"
+        (sync)="syncExtension()"
+        (copyToken)="copyText('Access Token', currentToken())" />
     </mat-tab>
   </mat-tab-group>
 </div>
