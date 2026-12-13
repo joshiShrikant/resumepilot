@@ -32,6 +32,9 @@ import { AtsAnalysisPanelComponent } from '../ats-analysis/ats-analysis-panel/at
 import { ResumeEditorComponent } from '../resume-editor/resume-editor.component';
 import { ResumePreviewComponent } from '../shared/components/resume-preview/resume-preview.component';
 import { CreateTemplateDialogComponent } from '../shared/components/create-template-dialog/create-template-dialog.component';
+import { withSkillsAddedToMaster } from './analysis-update';
+import { JobAnalysisSummaryComponent } from './parts/job-analysis-summary.component';
+import { ResumeExportPanelComponent } from './parts/resume-export-panel.component';
 
 @Component({
   selector: 'app-resume-wizard',
@@ -51,6 +54,8 @@ import { CreateTemplateDialogComponent } from '../shared/components/create-templ
     AtsAnalysisPanelComponent,
     ResumeEditorComponent,
     ResumePreviewComponent,
+    JobAnalysisSummaryComponent,
+    ResumeExportPanelComponent,
   ],
   templateUrl: './resume-wizard.component.html',
   styleUrl: './resume-wizard.component.scss',
@@ -287,27 +292,7 @@ export class ResumeWizardComponent implements OnInit {
         this.toast.success(`${skills.length} skill(s) added directly to Master Resume!`);
         const curr = this.analysis();
         if (curr) {
-          const addedSet = new Set(skills.map((s) => s.toLowerCase().trim()));
-          const newMissing = curr.missingSkills.filter((s) => !addedSet.has(s.toLowerCase().trim()));
-          const newlyMatched = skills.filter(
-            (s) => !curr.matchingSkills.some((m) => m.toLowerCase().trim() === s.toLowerCase().trim())
-          );
-          const newMatching = [...curr.matchingSkills, ...newlyMatched];
-          const totalKeywords =
-            curr.importantAtsKeywords && curr.importantAtsKeywords.length > 0
-              ? curr.importantAtsKeywords.length
-              : newMatching.length + newMissing.length;
-          const newCoverage =
-            totalKeywords > 0
-              ? Math.min(100, Math.round((newMatching.length / totalKeywords) * 100))
-              : curr.keywordCoveragePct;
-
-          this.analysis.set({
-            ...curr,
-            missingSkills: newMissing,
-            matchingSkills: newMatching,
-            keywordCoveragePct: newCoverage,
-          });
+          this.analysis.set(withSkillsAddedToMaster(curr, skills));
         }
       },
       error: (err) => {

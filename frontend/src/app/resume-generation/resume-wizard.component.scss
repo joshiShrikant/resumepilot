@@ -58,21 +58,11 @@ mat-stepper {
   border-top: 1px solid #e2e8f0;
   padding: 12px 20px;
 }
-.chip-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .template-picker-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 20px;
-}
-@media (max-width: 780px) {
-  .template-picker-row {
-    grid-template-columns: 1fr;
-  }
 }
 .tpl-select-row-with-btn {
   display: flex;
@@ -112,11 +102,6 @@ mat-stepper {
     font-size: 0.8rem;
     color: #64748b;
   }
-}
-.export-hero {
-  text-align: center;
-  padding: 20px 12px;
-  h2 { margin: 0 0 8px; }
 }
 :host ::ng-deep .mat-stepper-vertical,
 :host ::ng-deep .mat-horizontal-stepper-wrapper {
@@ -165,4 +150,10 @@ mat-stepper {
   flex: 1;
   height: 100%;
   min-height: 0;
+}
+
+@media (max-width: 780px) {
+  .template-picker-row {
+    grid-template-columns: 1fr;
+  }
 }
