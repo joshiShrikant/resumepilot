@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
@@ -12,7 +12,7 @@ import { TemplateService } from '../core/services/template.service';
 import { LanguageService } from '../core/services/language.service';
 import { TokenStorageService } from '../core/services/token-storage.service';
 import { ToastService } from '../core/services/toast.service';
-import { AutoApplyApplication } from '../core/models/api.models';
+import { AutoApplyApplication, JobDescription } from '../core/models/api.models';
 
 describe('AutoApplyComponent', () => {
   let autoApplySpy: jasmine.SpyObj<AutoApplyService>;
@@ -203,5 +203,32 @@ describe('AutoApplyComponent', () => {
     comp.setAppStatus(15, 'APPLIED');
     expect(autoApplySpy.updateStatus).toHaveBeenCalledWith(15, 'APPLIED');
     expect(comp.activeApp()?.status).toBe('APPLIED');
+  });
+
+  it('leaves the source URL blank when a saved job has no URL', () => {
+    const job: JobDescription = {
+      id: 7,
+      companyName: 'Northstar Bank',
+      jobTitle: 'Senior Java Engineer',
+      jobUrl: null,
+      descriptionText: 'Java 17, Spring Boot 3 engineering role.',
+      status: 'ACTIVE',
+      createdAt: '2026-01-01T00:00:00Z',
+      updatedAt: '2026-01-01T00:00:00Z',
+    };
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap({ jobId: '7' }) } },
+    });
+    const jobSpy = TestBed.inject(JobService) as jasmine.SpyObj<JobService>;
+    jobSpy.getById.and.returnValue(of(job));
+
+    const fixture = TestBed.createComponent(AutoApplyComponent);
+    fixture.detectChanges();
+    const comp = fixture.componentInstance;
+
+    expect(jobSpy.getById).toHaveBeenCalledWith(7);
+    expect(comp.formState.jobDescriptionId).toBe(7);
+    expect(comp.formState.sourceUrl).toBe('');
+    expect(comp.scrapeMessage()).toContain('Add the job posting or apply link');
   });
 });

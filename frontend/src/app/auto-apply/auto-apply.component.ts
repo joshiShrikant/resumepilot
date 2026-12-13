@@ -154,7 +154,7 @@ export class AutoApplyComponent implements OnInit {
       this.jobService.getById(jobIdParam).subscribe({
         next: (job) => {
           this.formState.jobDescriptionId = job.id;
-          this.formState.sourceUrl = job.jobUrl || `https://careers.example.com/jobs/${job.id}`;
+          this.formState.sourceUrl = job.jobUrl || '';
           this.formState.applyUrl = job.jobUrl || '';
           this.formState.companyName = job.companyName;
           this.formState.jobTitle = job.jobTitle;
@@ -162,7 +162,11 @@ export class AutoApplyComponent implements OnInit {
           this.formState.employmentType = job.employmentType || '';
           this.formState.descriptionText = job.descriptionText || '';
           this.scrapeStatus.set('LOADED_FROM_JOB');
-          this.scrapeMessage.set(`Loaded saved job "${job.jobTitle}" at ${job.companyName}.`);
+          this.scrapeMessage.set(
+            job.jobUrl
+              ? `Loaded saved job "${job.jobTitle}" at ${job.companyName}.`
+              : `Loaded saved job "${job.jobTitle}" at ${job.companyName}. Add the job posting or apply link to continue.`
+          );
         },
       });
     }
